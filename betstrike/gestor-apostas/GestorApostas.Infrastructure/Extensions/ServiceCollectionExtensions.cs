@@ -1,35 +1,63 @@
 using GestorApostas.Application.Interfaces;
 using GestorApostas.Application.Services;
 using GestorApostas.Infrastructure.Data;
+using GestorApostas.Infrastructure.Messaging;
 using GestorApostas.Infrastructure.Repositories;
+using GestorApostas.Infrastructure.Repositories.InMemory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GestorApostas.Infrastructure.Extensions
 {
-    /// <summary>
-    /// Extensão para registar todos os serviços e repositórios no container de DI.
-    /// Chamado uma vez no Program.cs para manter tudo organizado.
-    /// </summary>
     public static class ServiceCollectionExtensions
     {
-        public static IServiceCollection AddGestorApostasServices(this IServiceCollection services)
+        public static IServiceCollection AddGestorApostasServices(
+            this IServiceCollection services, IConfiguration configuration)
         {
-            // === Infrastructure (Data Access) ===
-            services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
+            // ===================================================
+            // REPOSITORIES — InMemory ou SQL Server
+            // ===================================================
+            // Se existir ConnectionString "ApostasDB" → Dapper + SQL Server
+            // Se não → InMemory (dev sem BD, dados perdem-se ao fechar)
 
-            // === Repositories (acesso a SPs) ===
-            services.AddScoped<IJogoRepository, JogoRepository>();
-            services.AddScoped<IApostaRepository, ApostaRepository>();
-            services.AddScoped<IResultadoRepository, ResultadoRepository>();
-            services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
-            services.AddScoped<IEstatisticaRepository, EstatisticaRepository>();
+            var usarBD = !string.IsNullOrEmpty(configuration.GetConnectionString("ApostasDB"));
 
-            // === Application Services (lógica de negócio) ===
+            if (usarBD)
+            {
+                services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
+                services.AddScoped<IJogoRepository, JogoRepository>();
+                services.AddScoped<IApostaRepository, ApostaRepository>();
+                services.AddScoped<IResultadoRepository, ResultadoRepository>();
+                services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
+                services.AddScoped<IEstatisticaRepository, EstatisticaRepository>();
+            }
+            else
+            {
+                // Singleton porque os dados vivem em memória partilhada
+                services.AddSingleton<IJogoRepository, InMemoryJogoRepository>();
+                services.AddSingleton<IApostaRepository, InMemoryApostaRepository>();
+                services.AddSingleton<IResultadoRepository, InMemoryResultadoRepository>();
+                services.AddSingleton<IUtilizadorRepository, InMemoryUtilizadorRepository>();
+                services.AddSingleton<IEstatisticaRepository, InMemoryEstatisticaRepository>();
+            }
+
+            // ===================================================
+            // APPLICATION SERVICES
+            // ===================================================
             services.AddScoped<IJogoService, JogoService>();
             services.AddScoped<IApostaService, ApostaService>();
             services.AddScoped<IResultadoService, ResultadoService>();
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
+
+            // ===================================================
+            // RABBITMQ — consumer de eventos de jogos
+            // ===================================================
+            if (configuration.GetSection("RabbitMQ").Exists())
+            {
+                services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
+                services.AddHostedService<GameEventConsumerService>();
+            }
 
             return services;
         }

@@ -7,10 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Dapper para acesso limpo a Stored Procedures -->
+    <!-- Dapper para acesso a Stored Procedures (usado quando BD estiver pronta) -->
     <PackageReference Include="Dapper" Version="2.1.66" />
     <!-- Driver SQL Server -->
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
+    <!-- RabbitMQ client para consumir eventos de jogos -->
+    <PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
   </ItemGroup>
 
   <!-- Dá acesso a IConfiguration, IServiceCollection, etc. sem pacotes extras -->
