@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Dapper para acesso limpo a Stored Procedures -->
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <!-- Driver SQL Server -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
+  </ItemGroup>
+
+  <!-- Dá acesso a IConfiguration, IServiceCollection, etc. sem pacotes extras -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestorApostas.Application\GestorApostas.Application.csproj" />
+  </ItemGroup>
+
+</Project>

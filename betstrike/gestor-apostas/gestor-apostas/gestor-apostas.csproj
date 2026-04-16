@@ -11,4 +11,9 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Referencia Infrastructure, que puxa Application e Domain transitivamente -->
+    <ProjectReference Include="..\GestorApostas.Infrastructure\GestorApostas.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>
