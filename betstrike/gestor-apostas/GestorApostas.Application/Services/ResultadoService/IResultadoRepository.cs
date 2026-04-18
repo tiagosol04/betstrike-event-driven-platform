@@ -1,6 +1,6 @@
 using GestorApostas.Domain.Entities;
 
-namespace GestorApostas.Application.Interfaces
+namespace GestorApostas.Application.Services.ResultadoService
 {
     /// <summary>
     /// Contrato para acesso a dados de resultados via Stored Procedures.

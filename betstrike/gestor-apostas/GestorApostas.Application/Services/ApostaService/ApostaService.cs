@@ -1,9 +1,10 @@
 using GestorApostas.Application.Interfaces;
+using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
 
-namespace GestorApostas.Application.Services
+namespace GestorApostas.Application.Services.ApostaService
 {
     public interface IApostaService
     {

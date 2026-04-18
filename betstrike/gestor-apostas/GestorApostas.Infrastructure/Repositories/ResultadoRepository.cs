@@ -1,5 +1,5 @@
 using Dapper;
-using GestorApostas.Application.Interfaces;
+using GestorApostas.Application.Services.ResultadoService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Infrastructure.Data;
 using System.Data;

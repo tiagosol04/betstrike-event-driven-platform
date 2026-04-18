@@ -1,8 +1,8 @@
-using GestorApostas.Application.Services;
 using GestorApostas.Domain.Exceptions;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Utilizadores;
 using Microsoft.AspNetCore.Mvc;
+using GestorApostas.Application.Services.UtilizadorService;
 
 namespace gestor_apostas.Controllers
 {

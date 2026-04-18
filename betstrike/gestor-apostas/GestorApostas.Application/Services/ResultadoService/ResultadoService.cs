@@ -3,7 +3,7 @@ using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
 
-namespace GestorApostas.Application.Services
+namespace GestorApostas.Application.Services.ResultadoService
 {
     public interface IResultadoService
     {

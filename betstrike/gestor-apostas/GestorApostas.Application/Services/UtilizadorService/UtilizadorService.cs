@@ -1,8 +1,7 @@
-using GestorApostas.Application.Interfaces;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Exceptions;
 
-namespace GestorApostas.Application.Services
+namespace GestorApostas.Application.Services.UtilizadorService
 {
     public interface IUtilizadorService
     {

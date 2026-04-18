@@ -1,7 +1,6 @@
-using GestorApostas.Application.Interfaces;
 using GestorApostas.Domain.Exceptions;
 
-namespace GestorApostas.Application.Services
+namespace GestorApostas.Application.Services.EstatisticaService
 {
     public interface IEstatisticaService
     {

@@ -1,5 +1,9 @@
 using GestorApostas.Application.Interfaces;
 using GestorApostas.Application.Services;
+using GestorApostas.Application.Services.ApostaService;
+using GestorApostas.Application.Services.EstatisticaService;
+using GestorApostas.Application.Services.ResultadoService;
+using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Infrastructure.Data;
 using GestorApostas.Infrastructure.Messaging;
 using GestorApostas.Infrastructure.Repositories;
