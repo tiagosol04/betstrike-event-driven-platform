@@ -5,6 +5,7 @@ using GestorApostas.Domain.Exceptions;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Jogos;
 using Microsoft.AspNetCore.Mvc;
+using GestorApostas.Application.Services.JogoService;
 
 namespace gestor_apostas.Controllers
 {

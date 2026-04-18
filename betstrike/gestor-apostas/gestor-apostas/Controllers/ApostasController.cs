@@ -1,4 +1,4 @@
-using GestorApostas.Application.Interfaces;
+
 using GestorApostas.Application.Services;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
@@ -7,6 +7,7 @@ using gestor_apostas.Dtos.Apostas;
 using gestor_apostas.Dtos.Common;
 using Microsoft.AspNetCore.Mvc;
 using GestorApostas.Application.Services.ApostaService;
+using GestorApostas.Application.Services.JogoService;
 
 namespace gestor_apostas.Controllers
 {

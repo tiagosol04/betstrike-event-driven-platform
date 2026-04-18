@@ -1,5 +1,4 @@
 using GestorApostas.Application.IRepository;
-using GestorApostas.Application.Services;
 using GestorApostas.Application.Services.ApostaService;
 using GestorApostas.Application.Services.EstatisticaService;
 using GestorApostas.Application.Services.JogoService;
@@ -16,18 +15,27 @@ namespace GestorApostas.Infrastructure.Extensions
 {
     public static class ServiceCollectionExtensions
     {
+        private const string ApostasConnectionStringName = "ApostasDB";
+
         public static IServiceCollection AddGestorApostasServices(
-            this IServiceCollection services, IConfiguration configuration)
+            this IServiceCollection services,
+            IConfiguration configuration)
         {
-            // ===================================================
-            // REPOSITORIES — InMemory ou SQL Server
-            // ===================================================
-            // Se existir ConnectionString "ApostasDB" → Dapper + SQL Server
-            // Se não → InMemory (dev sem BD, dados perdem-se ao fechar)
+            services.AddRepositories(configuration);
+            services.AddApplicationServices();
+            services.AddRabbitMqMessaging(configuration);
 
-            var usarBD = !string.IsNullOrEmpty(configuration.GetConnectionString("ApostasDB"));
+            return services;
+        }
 
-            if (usarBD)
+        private static IServiceCollection AddRepositories(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString(ApostasConnectionStringName);
+            var usarBaseDeDados = !string.IsNullOrWhiteSpace(connectionString);
+
+            if (usarBaseDeDados)
             {
                 services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
                 services.AddScoped<IJogoRepository, JogoRepository>();
@@ -38,7 +46,6 @@ namespace GestorApostas.Infrastructure.Extensions
             }
             else
             {
-                // Singleton porque os dados vivem em memória partilhada
                 services.AddSingleton<IJogoRepository, InMemoryJogoRepository>();
                 services.AddSingleton<IApostaRepository, InMemoryApostaRepository>();
                 services.AddSingleton<IResultadoRepository, InMemoryResultadoRepository>();
@@ -46,23 +53,34 @@ namespace GestorApostas.Infrastructure.Extensions
                 services.AddSingleton<IEstatisticaRepository, InMemoryEstatisticaRepository>();
             }
 
-            // ===================================================
-            // APPLICATION SERVICES
-            // ===================================================
+            return services;
+        }
+
+        private static IServiceCollection AddApplicationServices(this IServiceCollection services)
+        {
             services.AddScoped<IJogoService, JogoService>();
             services.AddScoped<IApostaService, ApostaService>();
             services.AddScoped<IResultadoService, ResultadoService>();
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
 
-            // ===================================================
-            // RABBITMQ — consumer de eventos de jogos
-            // ===================================================
-            if (configuration.GetSection("RabbitMQ").Exists())
+            return services;
+        }
+
+        private static IServiceCollection AddRabbitMqMessaging(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            var rabbitMqEnabled = configuration.GetValue<bool>("RabbitMQ:Enabled");
+            var rabbitMqHost = configuration["RabbitMQ:HostName"];
+
+            if (!rabbitMqEnabled || string.IsNullOrWhiteSpace(rabbitMqHost))
             {
-                services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
-                services.AddHostedService<GameEventConsumerService>();
+                return services;
             }
+
+            services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
+            services.AddHostedService<GameEventConsumerService>();
 
             return services;
         }

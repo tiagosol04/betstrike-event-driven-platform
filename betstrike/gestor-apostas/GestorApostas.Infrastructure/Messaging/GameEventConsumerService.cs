@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using GestorApostas.Application.Services;
+using GestorApostas.Application.Services.JogoService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Events;
@@ -13,26 +13,26 @@ using RabbitMQ.Client.Events;
 namespace GestorApostas.Infrastructure.Messaging
 {
     /// <summary>
-    /// BackgroundService que escuta a queue RabbitMQ por eventos de jogos
-    /// publicados pela Plataforma de Resultados.
-    /// 
+    /// BackgroundService que consome eventos de jogos publicados no RabbitMQ
+    /// pela Plataforma de Resultados.
+    ///
     /// Fluxo:
-    ///   Plataforma de Resultados → publica em exchange "betstrike.jogos"
-    ///   Este consumer → consome da queue "gestor-apostas.jogos"
-    ///   Processa cada evento chamando o JogoService
-    /// 
-    /// Exchange: betstrike.jogos (tipo fanout ou topic)
-    /// Queue: gestor-apostas.jogos (bound ao exchange)
+    ///   Plataforma de Resultados → exchange "betstrike.jogos"
+    ///   Gestor de Apostas → queue "gestor-apostas.jogos"
     /// </summary>
     public class GameEventConsumerService : BackgroundService
     {
+        private const string ExchangeName = "betstrike.jogos";
+        private const string QueueName = "gestor-apostas.jogos";
+
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
         private readonly IRabbitMqConnection _rabbitConnection;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<GameEventConsumerService> _logger;
-
-        // Nomes configuráveis
-        private const string ExchangeName = "betstrike.jogos";
-        private const string QueueName = "gestor-apostas.jogos";
 
         public GameEventConsumerService(
             IRabbitMqConnection rabbitConnection,
@@ -48,8 +48,7 @@ namespace GestorApostas.Infrastructure.Messaging
         {
             _logger.LogInformation("GameEventConsumer a iniciar...");
 
-            // Esperar um pouco para o RabbitMQ estar pronto (útil com Docker Compose)
-            await Task.Delay(3000, stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
 
             while (!stoppingToken.IsCancellationRequested)
             {
@@ -57,142 +56,182 @@ namespace GestorApostas.Infrastructure.Messaging
                 {
                     await ConsumeAsync(stoppingToken);
                 }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    _logger.LogInformation("GameEventConsumer a terminar por cancelamento.");
+                }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Erro no consumer. A tentar reconectar em 5 segundos...");
-                    await Task.Delay(5000, stoppingToken);
+                    _logger.LogError(ex, "Erro no consumer. Nova tentativa dentro de 5 segundos...");
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
                 }
             }
         }
 
         private async Task ConsumeAsync(CancellationToken stoppingToken)
         {
-            var channel = await _rabbitConnection.CreateChannelAsync();
+            await using var channel = await _rabbitConnection.CreateChannelAsync();
 
-            // Declarar exchange (idempotente — se já existe, não faz nada)
-            await channel.ExchangeDeclareAsync(
-                exchange: ExchangeName,
-                type: ExchangeType.Fanout,
-                durable: true,
-                autoDelete: false);
-
-            // Declarar queue
-            await channel.QueueDeclareAsync(
-                queue: QueueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: false);
-
-            // Bind queue ao exchange
-            await channel.QueueBindAsync(
-                queue: QueueName,
-                exchange: ExchangeName,
-                routingKey: "");
-
-            // Prefetch: processar 1 mensagem de cada vez
-            await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false);
+            await DeclareInfrastructureAsync(channel);
 
             var consumer = new AsyncEventingBasicConsumer(channel);
-
-            consumer.ReceivedAsync += async (sender, ea) =>
-            {
-                var body = ea.Body.ToArray();
-                var json = Encoding.UTF8.GetString(body);
-
-                _logger.LogInformation("Mensagem recebida: {Json}", json);
-
-                try
-                {
-                    var mensagem = JsonSerializer.Deserialize<JogoEventMessage>(json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                    if (mensagem != null)
-                    {
-                        await ProcessarEventoAsync(mensagem);
-                    }
-
-                    // ACK — mensagem processada com sucesso
-                    await channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Erro ao processar mensagem: {Json}", json);
-                    // NACK — requeue para tentar de novo (ou false para descartar)
-                    await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true);
-                }
-            };
+            consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(channel, ea);
 
             await channel.BasicConsumeAsync(
                 queue: QueueName,
                 autoAck: false,
                 consumer: consumer);
 
-            _logger.LogInformation("A consumir da queue '{Queue}'...", QueueName);
+            _logger.LogInformation("Consumer ativo na queue '{QueueName}'.", QueueName);
 
-            // Manter o consumer vivo até cancellation
             while (!stoppingToken.IsCancellationRequested)
             {
                 await Task.Delay(1000, stoppingToken);
             }
-
-            await channel.CloseAsync();
         }
 
-        /// <summary>
-        /// Processa um evento de jogo chamando o JogoService adequado.
-        /// Usa um scope de DI porque os services são Scoped.
-        /// </summary>
-        private async Task ProcessarEventoAsync(JogoEventMessage msg)
+        private static async Task DeclareInfrastructureAsync(IChannel channel)
         {
-            // Criar scope para resolver services Scoped
+            await channel.ExchangeDeclareAsync(
+                exchange: ExchangeName,
+                type: ExchangeType.Fanout,
+                durable: true,
+                autoDelete: false);
+
+            await channel.QueueDeclareAsync(
+                queue: QueueName,
+                durable: true,
+                exclusive: false,
+                autoDelete: false);
+
+            await channel.QueueBindAsync(
+                queue: QueueName,
+                exchange: ExchangeName,
+                routingKey: string.Empty);
+
+            await channel.BasicQosAsync(
+                prefetchSize: 0,
+                prefetchCount: 1,
+                global: false);
+        }
+
+        private async Task OnMessageReceivedAsync(IChannel channel, BasicDeliverEventArgs ea)
+        {
+            var json = Encoding.UTF8.GetString(ea.Body.ToArray());
+
+            _logger.LogInformation("Mensagem recebida da queue '{QueueName}': {Json}", QueueName, json);
+
+            try
+            {
+                var mensagem = JsonSerializer.Deserialize<JogoEventMessage>(json, JsonOptions);
+
+                if (mensagem is null)
+                {
+                    _logger.LogWarning("Mensagem recebida mas não foi possível desserializar para JogoEventMessage.");
+                    await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false);
+                    return;
+                }
+
+                await ProcessarEventoAsync(mensagem);
+
+                await channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro ao processar mensagem: {Json}", json);
+                await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true);
+            }
+        }
+
+        private async Task ProcessarEventoAsync(JogoEventMessage mensagem)
+        {
             using var scope = _scopeFactory.CreateScope();
             var jogoService = scope.ServiceProvider.GetRequiredService<IJogoService>();
 
-            switch (msg.TipoEvento?.ToLower())
+            var tipoEvento = mensagem.TipoEvento?.Trim().ToLowerInvariant();
+
+            switch (tipoEvento)
             {
                 case "jogo.criado":
-                    _logger.LogInformation("Novo jogo: {Codigo} — {Casa} vs {Fora}",
-                        msg.CodigoJogo, msg.EquipaCasa, msg.EquipaFora);
-
-                    var novoJogo = new Jogo
-                    {
-                        CodigoJogo = msg.CodigoJogo,
-                        DataHora = msg.DataHora,
-                        EquipaCasa = msg.EquipaCasa,
-                        EquipaFora = msg.EquipaFora,
-                        Competicao = msg.Competicao,
-                        Estado = EstadoJogo.Agendado
-                    };
-                    await jogoService.InserirJogoAsync(novoJogo);
+                    await ProcessarJogoCriadoAsync(jogoService, mensagem);
                     break;
 
                 case "jogo.atualizado":
-                    _logger.LogInformation("Jogo atualizado: {Codigo} → Estado={Estado}, Golos={Casa}-{Fora}",
-                        msg.CodigoJogo, msg.Estado, msg.GolosCasa, msg.GolosFora);
-
-                    await jogoService.AtualizarEstadoResultadoAsync(
-                        msg.CodigoJogo,
-                        (EstadoJogo)msg.Estado,
-                        msg.GolosCasa,
-                        msg.GolosFora);
+                    await ProcessarJogoAtualizadoAsync(jogoService, mensagem);
                     break;
 
                 case "jogo.finalizado":
-                    _logger.LogInformation("Jogo finalizado: {Codigo} — Resultado: {Casa}-{Fora}",
-                        msg.CodigoJogo, msg.GolosCasa, msg.GolosFora);
-
-                    // Atualizar para Finalizado (o service resolve as apostas automaticamente)
-                    await jogoService.AtualizarEstadoResultadoAsync(
-                        msg.CodigoJogo,
-                        EstadoJogo.Finalizado,
-                        msg.GolosCasa,
-                        msg.GolosFora);
+                    await ProcessarJogoFinalizadoAsync(jogoService, mensagem);
                     break;
 
                 default:
-                    _logger.LogWarning("Tipo de evento desconhecido: '{Tipo}'", msg.TipoEvento);
+                    _logger.LogWarning("Tipo de evento desconhecido: '{TipoEvento}'", mensagem.TipoEvento);
                     break;
             }
+        }
+
+        private async Task ProcessarJogoCriadoAsync(IJogoService jogoService, JogoEventMessage mensagem)
+        {
+            _logger.LogInformation(
+                "Novo jogo recebido: {CodigoJogo} — {EquipaCasa} vs {EquipaFora}",
+                mensagem.CodigoJogo,
+                mensagem.EquipaCasa,
+                mensagem.EquipaFora);
+
+            var novoJogo = new Jogo
+            {
+                CodigoJogo = mensagem.CodigoJogo,
+                DataHora = mensagem.DataHora,
+                EquipaCasa = mensagem.EquipaCasa,
+                EquipaFora = mensagem.EquipaFora,
+                Competicao = mensagem.Competicao,
+                Estado = EstadoJogo.Agendado
+            };
+
+            await jogoService.InserirJogoAsync(novoJogo);
+        }
+
+        private async Task ProcessarJogoAtualizadoAsync(IJogoService jogoService, JogoEventMessage mensagem)
+        {
+            if (!Enum.IsDefined(typeof(EstadoJogo), mensagem.Estado))
+            {
+                _logger.LogWarning(
+                    "Estado inválido recebido no evento 'jogo.atualizado' para o jogo {CodigoJogo}: {Estado}",
+                    mensagem.CodigoJogo,
+                    mensagem.Estado);
+
+                return;
+            }
+
+            var estadoJogo = (EstadoJogo)mensagem.Estado;
+
+            _logger.LogInformation(
+                "Atualização de jogo recebida: {CodigoJogo} → Estado={Estado}, Golos={GolosCasa}-{GolosFora}",
+                mensagem.CodigoJogo,
+                estadoJogo,
+                mensagem.GolosCasa,
+                mensagem.GolosFora);
+
+            await jogoService.AtualizarEstadoResultadoAsync(
+                mensagem.CodigoJogo,
+                estadoJogo,
+                mensagem.GolosCasa,
+                mensagem.GolosFora);
+        }
+
+        private async Task ProcessarJogoFinalizadoAsync(IJogoService jogoService, JogoEventMessage mensagem)
+        {
+            _logger.LogInformation(
+                "Jogo finalizado recebido: {CodigoJogo} — Resultado {GolosCasa}-{GolosFora}",
+                mensagem.CodigoJogo,
+                mensagem.GolosCasa,
+                mensagem.GolosFora);
+
+            await jogoService.AtualizarEstadoResultadoAsync(
+                mensagem.CodigoJogo,
+                EstadoJogo.Finalizado,
+                mensagem.GolosCasa,
+                mensagem.GolosFora);
         }
     }
 }

@@ -1,17 +1,11 @@
-using RabbitMQ.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using RabbitMQ.Client;
 
 namespace GestorApostas.Infrastructure.Messaging
 {
-    /// <summary>
-    /// Gere a conexão ao RabbitMQ broker.
-    /// Lê config do appsettings.json secção "RabbitMQ".
-    /// Reutiliza a mesma conexão (é thread-safe).
-    /// </summary>
     public interface IRabbitMqConnection : IDisposable
     {
-        /// <summary>Cria um novo channel para consumir/publicar mensagens.</summary>
         Task<IChannel> CreateChannelAsync();
         bool IsConnected { get; }
     }
@@ -31,21 +25,38 @@ namespace GestorApostas.Infrastructure.Messaging
 
             var section = configuration.GetSection("RabbitMQ");
 
+            var hostName = section["HostName"];
+            var userName = section["UserName"];
+            var password = section["Password"];
+            var virtualHost = section["VirtualHost"] ?? "/";
+            var portValue = section["Port"];
+
+            if (string.IsNullOrWhiteSpace(hostName))
+            {
+                throw new InvalidOperationException("RabbitMQ:HostName não está configurado.");
+            }
+
+            if (!int.TryParse(portValue, out var port))
+            {
+                throw new InvalidOperationException("RabbitMQ:Port é inválido.");
+            }
+
             _factory = new ConnectionFactory
             {
-                HostName = section["HostName"] ?? "localhost",
-                Port = int.Parse(section["Port"] ?? "5672"),
-                UserName = section["UserName"] ?? "guest",
-                Password = section["Password"] ?? "guest",
-                VirtualHost = section["VirtualHost"] ?? "/",
-                // Reconnect automático
+                HostName = hostName,
+                Port = port,
+                UserName = userName ?? "guest",
+                Password = password ?? "guest",
+                VirtualHost = virtualHost,
                 AutomaticRecoveryEnabled = true,
                 NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
             };
 
             _logger.LogInformation(
-                "RabbitMQ configurado: {Host}:{Port}, VHost={VHost}",
-                _factory.HostName, _factory.Port, _factory.VirtualHost);
+                "RabbitMQ configurado em {Host}:{Port} (VHost: {VHost})",
+                _factory.HostName,
+                _factory.Port,
+                _factory.VirtualHost);
         }
 
         public async Task<IChannel> CreateChannelAsync()
@@ -56,12 +67,19 @@ namespace GestorApostas.Infrastructure.Messaging
 
         private async Task EnsureConnectedAsync()
         {
-            if (IsConnected) return;
+            if (IsConnected)
+            {
+                return;
+            }
 
             await _lock.WaitAsync();
+
             try
             {
-                if (IsConnected) return;
+                if (IsConnected)
+                {
+                    return;
+                }
 
                 _logger.LogInformation("A conectar ao RabbitMQ...");
                 _connection = await _factory.CreateConnectionAsync();
@@ -69,7 +87,7 @@ namespace GestorApostas.Infrastructure.Messaging
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Erro ao conectar ao RabbitMQ. O consumer vai tentar reconectar.");
+                _logger.LogError(ex, "Erro ao conectar ao RabbitMQ.");
                 throw;
             }
             finally
@@ -81,6 +99,7 @@ namespace GestorApostas.Infrastructure.Messaging
         public void Dispose()
         {
             _connection?.Dispose();
+            _lock.Dispose();
         }
     }
 }
