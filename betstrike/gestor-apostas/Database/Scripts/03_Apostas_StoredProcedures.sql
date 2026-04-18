@@ -79,6 +79,88 @@ END;
 GO
 
 -- ============================================================
+-- SP: sp_ResolverApostasJogo
+-- Resolve TODAS as apostas pendentes de um jogo.
+-- Se Finalizado: compara resultado com tipo → Ganha(2)/Perdida(3)
+-- Se Cancelado/Adiado: marca todas como Anulada(4) → Trigger faz reembolso
+-- ============================================================
+CREATE OR ALTER PROCEDURE sp_ResolverApostasJogo
+    @CodigoJogo VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @JogoId INT;
+    DECLARE @EstadoJogo INT;
+    DECLARE @GolosCasa INT;
+    DECLARE @GolosFora INT;
+
+    -- Buscar jogo e estado
+    SELECT @JogoId = Id, @EstadoJogo = Estado
+    FROM Jogo WHERE CodigoJogo = @CodigoJogo;
+
+    IF @JogoId IS NULL
+    BEGIN
+        RAISERROR('Jogo não encontrado.', 16, 1);
+        RETURN;
+    END
+
+    -- Se Cancelado(4) ou Adiado(5) → anular todas as apostas pendentes
+    IF @EstadoJogo IN (4, 5)
+    BEGIN
+        UPDATE Aposta 
+        SET EstadoAposta = 4  -- Anulada → Trigger faz reembolso
+        WHERE JogoId = @JogoId AND EstadoAposta = 1;
+        RETURN;
+    END
+
+    -- Se Finalizado(3) → resolver com base no resultado
+    IF @EstadoJogo = 3
+    BEGIN
+        -- Buscar resultado
+        SELECT @GolosCasa = GolosCasa, @GolosFora = GolosFora
+        FROM Resultado WHERE JogoId = @JogoId;
+
+        -- Se não há resultado, inserir 0-0 como "desconhecido"
+        IF @GolosCasa IS NULL
+        BEGIN
+            INSERT INTO Resultado (JogoId, GolosCasa, GolosFora, UltimaAtualizacao)
+            VALUES (@JogoId, 0, 0, GETDATE());
+            SET @GolosCasa = 0;
+            SET @GolosFora = 0;
+        END
+
+        -- Tipo "1" (Vitória Casa): ganha se GolosCasa > GolosFora
+        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = '1' AND @GolosCasa > @GolosFora;
+
+        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = '1' AND @GolosCasa <= @GolosFora;
+
+        -- Tipo "X" (Empate): ganha se GolosCasa = GolosFora
+        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = 'X' AND @GolosCasa = @GolosFora;
+
+        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = 'X' AND @GolosCasa <> @GolosFora;
+
+        -- Tipo "2" (Vitória Fora): ganha se GolosFora > GolosCasa
+        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = '2' AND @GolosFora > @GolosCasa;
+
+        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
+        WHERE JogoId = @JogoId AND EstadoAposta = 1 
+          AND TipoAposta = '2' AND @GolosFora <= @GolosCasa;
+    END
+END;
+GO
+
+-- ============================================================
 -- SP: sp_AtualizarEstadoResultadoJogo
 -- Atualiza estado e/ou marcador de um jogo.
 -- A validação de transição de estado é feita na camada Application,
@@ -108,14 +190,27 @@ BEGIN
     END
 
     -- Reforçar: estados terminais não podem mudar
-    IF @EstadoAtual IN (3, 4, 5)
+    IF @EstadoAtual IN (4, 5)
     BEGIN
         RAISERROR('O jogo está num estado terminal e não pode ser alterado.', 16, 1);
         RETURN;
     END
 
+    -- Finalizado não pode voltar atrás nem ser alterado
+    IF @EstadoAtual = 3
+    BEGIN
+        RAISERROR('Um jogo finalizado não pode ser alterado.', 16, 1);
+        RETURN;
+    END
+
     -- Atualizar estado
     UPDATE Jogo SET Estado = @NovoEstado WHERE Id = @JogoId;
+
+    -- Resolver apostas automaticamente quando o jogo fecha ou é anulado/adiado
+    IF @NovoEstado IN (3, 4, 5)
+    BEGIN
+        EXEC sp_ResolverApostasJogo @CodigoJogo;
+    END
 
     -- Se transitou para Finalizado (3) e golos foram fornecidos, atualizar/inserir resultado
     IF @NovoEstado = 3
@@ -266,7 +361,7 @@ BEGIN
 
         IF @SaldoAtual < @ValorApostado
         BEGIN
-            RAISERROR('Saldo insuficiente. Saldo: %s, Valor: %s', 16, 1, @SaldoAtual, @ValorApostado);
+            RAISERROR('Saldo insuficiente.', 16, 1);
             RETURN;
         END
 
@@ -386,88 +481,6 @@ END;
 GO
 
 -- ============================================================
--- SP: sp_ResolverApostasJogo
--- Resolve TODAS as apostas pendentes de um jogo.
--- Se Finalizado: compara resultado com tipo → Ganha(2)/Perdida(3)
--- Se Cancelado/Adiado: marca todas como Anulada(4) → Trigger faz reembolso
--- ============================================================
-CREATE OR ALTER PROCEDURE sp_ResolverApostasJogo
-    @CodigoJogo VARCHAR(20)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @JogoId INT;
-    DECLARE @EstadoJogo INT;
-    DECLARE @GolosCasa INT;
-    DECLARE @GolosFora INT;
-
-    -- Buscar jogo e estado
-    SELECT @JogoId = Id, @EstadoJogo = Estado
-    FROM Jogo WHERE CodigoJogo = @CodigoJogo;
-
-    IF @JogoId IS NULL
-    BEGIN
-        RAISERROR('Jogo não encontrado.', 16, 1);
-        RETURN;
-    END
-
-    -- Se Cancelado(4) ou Adiado(5) → anular todas as apostas pendentes
-    IF @EstadoJogo IN (4, 5)
-    BEGIN
-        UPDATE Aposta 
-        SET EstadoAposta = 4  -- Anulada → Trigger faz reembolso
-        WHERE JogoId = @JogoId AND EstadoAposta = 1;
-        RETURN;
-    END
-
-    -- Se Finalizado(3) → resolver com base no resultado
-    IF @EstadoJogo = 3
-    BEGIN
-        -- Buscar resultado
-        SELECT @GolosCasa = GolosCasa, @GolosFora = GolosFora
-        FROM Resultado WHERE JogoId = @JogoId;
-
-        -- Se não há resultado, inserir 0-0 como "desconhecido"
-        IF @GolosCasa IS NULL
-        BEGIN
-            INSERT INTO Resultado (JogoId, GolosCasa, GolosFora, UltimaAtualizacao)
-            VALUES (@JogoId, 0, 0, GETDATE());
-            SET @GolosCasa = 0;
-            SET @GolosFora = 0;
-        END
-
-        -- Tipo "1" (Vitória Casa): ganha se GolosCasa > GolosFora
-        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = '1' AND @GolosCasa > @GolosFora;
-
-        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = '1' AND @GolosCasa <= @GolosFora;
-
-        -- Tipo "X" (Empate): ganha se GolosCasa = GolosFora
-        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = 'X' AND @GolosCasa = @GolosFora;
-
-        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = 'X' AND @GolosCasa <> @GolosFora;
-
-        -- Tipo "2" (Vitória Fora): ganha se GolosFora > GolosCasa
-        UPDATE Aposta SET EstadoAposta = 2  -- Ganha
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = '2' AND @GolosFora > @GolosCasa;
-
-        UPDATE Aposta SET EstadoAposta = 3  -- Perdida
-        WHERE JogoId = @JogoId AND EstadoAposta = 1 
-          AND TipoAposta = '2' AND @GolosFora <= @GolosCasa;
-    END
-END;
-GO
-
--- ============================================================
 -- SP: sp_InserirResultado
 -- Insere resultado final (só para jogos Finalizados, máx 1 por jogo).
 -- ============================================================
@@ -546,8 +559,7 @@ BEGIN
         -- Verificar se email já existe
         IF EXISTS (SELECT 1 FROM Utilizador WHERE Email = @Email)
         BEGIN
-            RAISERROR('Já existe um utilizador com o email "%s".', 16, 1, @Email);
-            RETURN;
+            THROW 50001, 'Já existe um utilizador com esse email.', 1;
         END
 
         -- Inserir utilizador na BD Apostas
