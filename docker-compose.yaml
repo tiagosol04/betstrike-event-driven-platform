@@ -1,0 +1,25 @@
+version: "3.9"
+
+name: betstrike-ecosystem
+
+services:
+  gerador-dados-futebol:
+    container_name: gerador-dados-futebol
+    build:
+      context: ./fpf/gerador-dados-futebol
+      dockerfile: Dockerfile
+    image: betstrike/gerador-dados-futebol:local
+    restart: "no"
+    stdin_open: true
+    tty: true
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ResultadosApi__BaseUrl: "http://plataforma-resultados-api:8080/"
+    networks:
+      - backend
+    profiles:
+      - tools
+
+networks:
+  backend:
+    driver: bridge

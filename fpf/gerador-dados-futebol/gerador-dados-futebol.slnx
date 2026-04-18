@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Application/GeradorDadosFutebol.Application.csproj" />
+    <Project Path="src/Console/GeradorDadosFutebol.Console.csproj" />
+    <Project Path="src/Domain/GeradorDadosFutebol.Domain.csproj" />
+    <Project Path="src/Infrastructure/GeradorDadosFutebol.Infrastructure.csproj" />
+  </Folder>
+</Solution>
