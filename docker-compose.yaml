@@ -3,6 +3,30 @@ version: "3.9"
 name: betstrike-ecosystem
 
 services:
+  gestor-apostas-api:
+    container_name: gestor-apostas-api
+    build:
+      context: ./betstrike/gestor-apostas
+      dockerfile: Dockerfile
+    image: betstrike/gestor-apostas-api:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "admin"
+      RabbitMQ__Password: "admin"
+      RabbitMQ__VirtualHost: "/"
+    ports:
+      - "8082:8080"
+    depends_on:
+      - rabbitmq
+    networks:
+      - backend
+
   gerador-dados-futebol:
     container_name: gerador-dados-futebol
     build:
