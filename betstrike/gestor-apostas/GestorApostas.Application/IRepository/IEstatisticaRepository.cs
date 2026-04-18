@@ -1,4 +1,4 @@
-namespace GestorApostas.Application.Services.EstatisticaService
+namespace GestorApostas.Application.IRepository
 {
     /// <summary>
     /// Contrato para consultas de estatísticas via Stored Procedures.

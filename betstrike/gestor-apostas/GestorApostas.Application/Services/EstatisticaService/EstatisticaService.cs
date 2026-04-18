@@ -1,13 +1,8 @@
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Exceptions;
 
 namespace GestorApostas.Application.Services.EstatisticaService
 {
-    public interface IEstatisticaService
-    {
-        Task<EstatisticasJogo> ObterEstatisticasJogoAsync(string codigoJogo);
-        Task<EstatisticasCompeticao> ObterEstatisticasCompeticaoAsync(string competicao);
-    }
-
     public class EstatisticaService : IEstatisticaService
     {
         private readonly IEstatisticaRepository _estatisticaRepo;

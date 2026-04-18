@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
-using GestorApostas.Application.Interfaces;
-using GestorApostas.Application.Services.EstatisticaService;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Application.Services.ResultadoService;
-using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;

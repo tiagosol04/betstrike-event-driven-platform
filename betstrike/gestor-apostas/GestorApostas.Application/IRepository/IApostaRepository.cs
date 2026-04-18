@@ -1,7 +1,7 @@
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 
-namespace GestorApostas.Application.Interfaces
+namespace GestorApostas.Application.IRepository
 {
     /// <summary>
     /// Contrato para acesso a dados de apostas via Stored Procedures.

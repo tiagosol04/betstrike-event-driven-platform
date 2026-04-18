@@ -1,5 +1,5 @@
 using Dapper;
-using GestorApostas.Application.Services.UtilizadorService;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Exceptions;
 using GestorApostas.Infrastructure.Data;

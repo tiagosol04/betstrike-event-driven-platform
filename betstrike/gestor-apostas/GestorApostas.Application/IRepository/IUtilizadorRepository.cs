@@ -1,6 +1,6 @@
 using GestorApostas.Domain.Entities;
 
-namespace GestorApostas.Application.Services.UtilizadorService
+namespace GestorApostas.Application.IRepository
 {
     /// <summary>
     /// Contrato para acesso a dados de utilizadores via Stored Procedures.

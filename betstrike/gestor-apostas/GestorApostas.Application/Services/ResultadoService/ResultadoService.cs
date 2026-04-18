@@ -1,16 +1,10 @@
-using GestorApostas.Application.Interfaces;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
 
 namespace GestorApostas.Application.Services.ResultadoService
 {
-    public interface IResultadoService
-    {
-        Task<int> InserirResultadoAsync(string codigoJogo, int golosCasa, int golosFora);
-        Task<Resultado> ObterPorCodigoJogoAsync(string codigoJogo);
-    }
-
     public class ResultadoService : IResultadoService
     {
         private readonly IResultadoRepository _resultadoRepo;

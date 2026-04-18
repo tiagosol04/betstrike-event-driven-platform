@@ -1,14 +1,9 @@
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Exceptions;
 
 namespace GestorApostas.Application.Services.UtilizadorService
 {
-    public interface IUtilizadorService
-    {
-        Task<int> CriarAsync(string nome, string email);
-        Task<Utilizador> ObterPorIdAsync(int id);
-    }
-
     public class UtilizadorService : IUtilizadorService
     {
         private readonly IUtilizadorRepository _utilizadorRepo;

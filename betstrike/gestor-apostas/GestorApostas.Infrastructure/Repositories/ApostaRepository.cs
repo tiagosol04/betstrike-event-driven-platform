@@ -1,5 +1,5 @@
 using Dapper;
-using GestorApostas.Application.Interfaces;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Infrastructure.Data;

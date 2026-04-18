@@ -1,19 +1,10 @@
-using GestorApostas.Application.Interfaces;
-using GestorApostas.Application.Services.UtilizadorService;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
 
 namespace GestorApostas.Application.Services.ApostaService
 {
-    public interface IApostaService
-    {
-        Task<int> RegistarApostaAsync(Aposta aposta);
-        Task CancelarApostaAsync(int apostaId);
-        Task<Aposta> ObterPorIdAsync(int id);
-        Task<IEnumerable<Aposta>> ListarAsync(int? utilizadorId, string? codigoJogo, EstadoAposta? estado, DateTime? dataInicio, DateTime? dataFim);
-    }
-
     public class ApostaService : IApostaService
     {
         private readonly IApostaRepository _apostaRepo;
