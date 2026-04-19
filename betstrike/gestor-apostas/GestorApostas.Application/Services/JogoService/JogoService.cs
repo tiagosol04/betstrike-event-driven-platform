@@ -34,20 +34,37 @@ namespace GestorApostas.Application.Services.JogoService
             return await _jogoRepo.InserirAsync(jogo);
         }
 
+        //public async Task AtualizarEstadoResultadoAsync(string codigoJogo, EstadoJogo novoEstado, int? golosCasa, int? golosFora)
+        //{
+        //    // Verificar se o jogo existe
+        //    var jogo = await _jogoRepo.ObterPorCodigoAsync(codigoJogo)
+        //        ?? throw new NotFoundException($"Jogo '{codigoJogo}' não encontrado.");
+
+        //    // Validar transição de estado
+        //    ValidarTransicaoEstado(jogo.Estado, novoEstado);
+
+        //    // Atualizar na BD — a SP trata de tudo internamente:
+        //    // 1. Atualiza o estado do jogo
+        //    // 2. Insere/atualiza o resultado (golos) se aplicável
+        //    // 3. Resolve apostas automaticamente se estado terminal (Finalizado/Cancelado/Adiado)
+        //    await _jogoRepo.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
+        //}
+
         public async Task AtualizarEstadoResultadoAsync(string codigoJogo, EstadoJogo novoEstado, int? golosCasa, int? golosFora)
         {
-            // Verificar se o jogo existe
             var jogo = await _jogoRepo.ObterPorCodigoAsync(codigoJogo)
                 ?? throw new NotFoundException($"Jogo '{codigoJogo}' não encontrado.");
 
-            // Validar transição de estado
-            ValidarTransicaoEstado(jogo.Estado, novoEstado);
+            var estadoMudou = jogo.Estado != novoEstado;
 
-            // Atualizar na BD — a SP trata de tudo internamente:
-            // 1. Atualiza o estado do jogo
-            // 2. Insere/atualiza o resultado (golos) se aplicável
-            // 3. Resolve apostas automaticamente se estado terminal (Finalizado/Cancelado/Adiado)
+            if (estadoMudou)
+            {
+                ValidarTransicaoEstado(jogo.Estado, novoEstado);
+            }
+
             await _jogoRepo.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
+
+            // Não resolver apostas aqui se a SP já o faz
         }
 
         public async Task<Jogo> ObterPorCodigoAsync(string codigoJogo)

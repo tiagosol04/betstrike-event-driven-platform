@@ -1,6 +1,0 @@
-@plataforma_resultados_HostAddress = http://localhost:5031
-
-GET {{plataforma_resultados_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
