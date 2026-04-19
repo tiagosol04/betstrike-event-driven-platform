@@ -165,7 +165,7 @@ GO
 -- Atualiza estado e/ou marcador de um jogo.
 -- A validação de transição de estado é feita na camada Application,
 -- mas reforçamos aqui as regras críticas.
--- Se transita para Finalizado sem resultado, insere 0-0.
+-- ORDEM: 1) estado  2) resultado/golos  3) resolver apostas
 -- ============================================================
 CREATE OR ALTER PROCEDURE sp_AtualizarEstadoResultadoJogo
     @CodigoJogo     VARCHAR(20),
@@ -203,27 +203,19 @@ BEGIN
         RETURN;
     END
 
-    -- Atualizar estado
+    -- 1) Atualizar estado
     UPDATE Jogo SET Estado = @NovoEstado WHERE Id = @JogoId;
 
-    -- Resolver apostas automaticamente quando o jogo fecha ou é anulado/adiado
-    IF @NovoEstado IN (3, 4, 5)
-    BEGIN
-        EXEC sp_ResolverApostasJogo @CodigoJogo;
-    END
-
-    -- Se transitou para Finalizado (3) e golos foram fornecidos, atualizar/inserir resultado
+    -- 2) Se transitou para Finalizado (3), inserir/atualizar resultado PRIMEIRO
     IF @NovoEstado = 3
     BEGIN
         IF NOT EXISTS (SELECT 1 FROM Resultado WHERE JogoId = @JogoId)
         BEGIN
-            -- Inserir resultado (0-0 se golos não fornecidos — resultado "desconhecido")
             INSERT INTO Resultado (JogoId, GolosCasa, GolosFora, UltimaAtualizacao)
             VALUES (@JogoId, ISNULL(@GolosCasa, 0), ISNULL(@GolosFora, 0), GETDATE());
         END
         ELSE
         BEGIN
-            -- Atualizar resultado existente
             UPDATE Resultado 
             SET GolosCasa = ISNULL(@GolosCasa, GolosCasa),
                 GolosFora = ISNULL(@GolosFora, GolosFora),
@@ -248,6 +240,12 @@ BEGIN
                 UltimaAtualizacao = GETDATE()
             WHERE JogoId = @JogoId;
         END
+    END
+
+    -- 3) Resolver apostas DEPOIS do resultado estar persistido
+    IF @NovoEstado IN (3, 4, 5)
+    BEGIN
+        EXEC sp_ResolverApostasJogo @CodigoJogo;
     END
 END;
 GO

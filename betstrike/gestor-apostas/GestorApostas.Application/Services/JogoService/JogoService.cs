@@ -9,15 +9,13 @@ namespace GestorApostas.Application.Services.JogoService
     public class JogoService : IJogoService
     {
         private readonly IJogoRepository _jogoRepo;
-        private readonly IApostaRepository _apostaRepo;
 
         // Regex para validar formato FUT-AAAA-JJNN
         private static readonly Regex CodigoJogoRegex = new(@"^FUT-\d{4}-\d{4}$", RegexOptions.Compiled);
 
-        public JogoService(IJogoRepository jogoRepo, IApostaRepository apostaRepo)
+        public JogoService(IJogoRepository jogoRepo)
         {
             _jogoRepo = jogoRepo;
-            _apostaRepo = apostaRepo;
         }
 
         public async Task<int> InserirJogoAsync(Jogo jogo)
@@ -45,22 +43,11 @@ namespace GestorApostas.Application.Services.JogoService
             // Validar transição de estado
             ValidarTransicaoEstado(jogo.Estado, novoEstado);
 
-            // Atualizar na BD
+            // Atualizar na BD — a SP trata de tudo internamente:
+            // 1. Atualiza o estado do jogo
+            // 2. Insere/atualiza o resultado (golos) se aplicável
+            // 3. Resolve apostas automaticamente se estado terminal (Finalizado/Cancelado/Adiado)
             await _jogoRepo.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
-
-            // Se transitou para Finalizado → resolver apostas pendentes
-            if (novoEstado == EstadoJogo.Finalizado)
-            {
-                await _apostaRepo.ResolverApostasJogoAsync(codigoJogo);
-            }
-
-            // Se transitou para Cancelado ou Adiado → anular apostas pendentes
-            // (a SP de resolver apostas trata disto com base no estado, ou
-            //  podemos ter uma SP separada — aqui chamamos a mesma que deteta o estado)
-            if (novoEstado == EstadoJogo.Cancelado || novoEstado == EstadoJogo.Adiado)
-            {
-                await _apostaRepo.ResolverApostasJogoAsync(codigoJogo);
-            }
         }
 
         public async Task<Jogo> ObterPorCodigoAsync(string codigoJogo)
