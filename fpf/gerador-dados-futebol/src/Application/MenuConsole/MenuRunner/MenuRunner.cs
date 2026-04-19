@@ -140,11 +140,17 @@ public class MenuRunner : IMenuRunner
 
         var publishService = _provider.GetRequiredService<IPublishMatchdayScheduleService>();
 
-        await publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
-
-        _contexto.MarcarComoPublicada();
-
-        Console.WriteLine("Jornada publicada com sucesso.");
+        try
+        {
+            await publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
+            _contexto.MarcarComoPublicada();
+            Console.WriteLine("Jornada publicada com sucesso.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            Console.WriteLine("A jornada já parece estar publicada na Plataforma de Resultados.");
+            _contexto.MarcarComoPublicada();
+        }
     }
 
     private async Task SimularJornadaAtualAsync()
