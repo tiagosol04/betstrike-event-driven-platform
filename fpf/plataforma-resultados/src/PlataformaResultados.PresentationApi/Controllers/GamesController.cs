@@ -64,7 +64,8 @@ public sealed class GamesController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyCollection<GameListItemResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<GameListItemResponse>), 
+        StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(
         [FromQuery] DateOnly? dataJogo,
         [FromQuery] int? estado,
