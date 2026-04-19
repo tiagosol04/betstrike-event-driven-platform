@@ -1,114 +1,160 @@
 -- ============================================================
--- BETSTRIKE — DADOS DE TESTE
+-- BETSTRIKE — DADOS DE TESTE BASE
 -- Executar DEPOIS de todos os outros scripts.
--- Permite testar o fluxo completo da API.
+-- Objetivo: deixar utilizadores, saldo e jogos prontos para testes manuais
+-- pela API / Swagger, com consistência financeira.
 -- ============================================================
 
 USE Apostas;
 GO
 
--- ============================================================
--- 1. Criar utilizadores de teste
--- (a SP cria automaticamente o saldo de 50€ na BD Pagamentos)
--- ============================================================
-DECLARE @UserId1 INT, @UserId2 INT, @UserId3 INT;
-
-EXEC sp_CriarUtilizador @Nome = 'Tiago Silva', @Email = 'tiago@betstrike.pt', 
-    @DataRegisto = '2025-01-01', @SaldoInicial = 50.00, @NovoId = @UserId1 OUTPUT;
-EXEC sp_CriarUtilizador @Nome = 'João Santos', @Email = 'joao@betstrike.pt', 
-    @DataRegisto = '2025-01-01', @SaldoInicial = 50.00, @NovoId = @UserId2 OUTPUT;
-EXEC sp_CriarUtilizador @Nome = 'Ana Costa', @Email = 'ana@betstrike.pt', 
-    @DataRegisto = '2025-01-01', @SaldoInicial = 50.00, @NovoId = @UserId3 OUTPUT;
-
-PRINT 'Utilizadores criados: ' + CAST(@UserId1 AS VARCHAR) + ', ' + 
-      CAST(@UserId2 AS VARCHAR) + ', ' + CAST(@UserId3 AS VARCHAR);
+DECLARE @NovoId INT;
 
 -- ============================================================
--- 2. Inserir jogos de teste (jornada 1)
+-- 1. Criar utilizadores apenas se ainda não existirem
+-- Tiago e João nascem com 150€
+-- Ana nasce com 50€
+-- ============================================================
+IF NOT EXISTS (SELECT 1 FROM Utilizador WHERE Email = 'tiago@betstrike.pt')
+BEGIN
+    EXEC sp_CriarUtilizador
+        @Nome = 'Tiago Silva',
+        @Email = 'tiago@betstrike.pt',
+        @DataRegisto = '2025-01-01',
+        @SaldoInicial = 150.00,
+        @NovoId = @NovoId OUTPUT;
+END
+
+IF NOT EXISTS (SELECT 1 FROM Utilizador WHERE Email = 'joao@betstrike.pt')
+BEGIN
+    EXEC sp_CriarUtilizador
+        @Nome = 'João Santos',
+        @Email = 'joao@betstrike.pt',
+        @DataRegisto = '2025-01-01',
+        @SaldoInicial = 150.00,
+        @NovoId = @NovoId OUTPUT;
+END
+
+IF NOT EXISTS (SELECT 1 FROM Utilizador WHERE Email = 'ana@betstrike.pt')
+BEGIN
+    EXEC sp_CriarUtilizador
+        @Nome = 'Ana Costa',
+        @Email = 'ana@betstrike.pt',
+        @DataRegisto = '2025-01-01',
+        @SaldoInicial = 50.00,
+        @NovoId = @NovoId OUTPUT;
+END
+
+PRINT '=== Utilizadores base garantidos ===';
+GO
+
+-- ============================================================
+-- 2. Reconciliar saldo caso os utilizadores já existam com valores antigos
+-- Se existirem com menos saldo que o esperado, reforça e regista transação DE
+-- ============================================================
+USE Pagamentos;
+GO
+
+DECLARE @UserIdTiago INT, @UserIdJoao INT, @UserIdAna INT;
+DECLARE @SaldoTiago DECIMAL(12,2), @SaldoJoao DECIMAL(12,2), @SaldoAna DECIMAL(12,2);
+DECLARE @Delta DECIMAL(12,2);
+
+SELECT @UserIdTiago = Id FROM Apostas.dbo.Utilizador WHERE Email = 'tiago@betstrike.pt';
+SELECT @UserIdJoao  = Id FROM Apostas.dbo.Utilizador WHERE Email = 'joao@betstrike.pt';
+SELECT @UserIdAna   = Id FROM Apostas.dbo.Utilizador WHERE Email = 'ana@betstrike.pt';
+
+SELECT @SaldoTiago = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @UserIdTiago;
+SELECT @SaldoJoao  = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @UserIdJoao;
+SELECT @SaldoAna   = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @UserIdAna;
+
+-- Tiago -> alvo 150€
+IF @UserIdTiago IS NOT NULL AND @SaldoTiago IS NOT NULL AND @SaldoTiago < 150.00
+BEGIN
+    SET @Delta = 150.00 - @SaldoTiago;
+
+    UPDATE Saldo_Utilizador
+    SET SaldoAtual = SaldoAtual + @Delta,
+        UltimaAtualizacao = GETDATE()
+    WHERE UtilizadorId = @UserIdTiago;
+
+    INSERT INTO Transacao (ApostaId, UtilizadorId, TipoTransacao, Valor, DataHora, EstadoTransacao)
+    VALUES (NULL, @UserIdTiago, 'DE', @Delta, GETDATE(), 2);
+END
+
+-- João -> alvo 150€
+IF @UserIdJoao IS NOT NULL AND @SaldoJoao IS NOT NULL AND @SaldoJoao < 150.00
+BEGIN
+    SET @Delta = 150.00 - @SaldoJoao;
+
+    UPDATE Saldo_Utilizador
+    SET SaldoAtual = SaldoAtual + @Delta,
+        UltimaAtualizacao = GETDATE()
+    WHERE UtilizadorId = @UserIdJoao;
+
+    INSERT INTO Transacao (ApostaId, UtilizadorId, TipoTransacao, Valor, DataHora, EstadoTransacao)
+    VALUES (NULL, @UserIdJoao, 'DE', @Delta, GETDATE(), 2);
+END
+
+-- Ana -> alvo 50€
+IF @UserIdAna IS NOT NULL AND @SaldoAna IS NOT NULL AND @SaldoAna < 50.00
+BEGIN
+    SET @Delta = 50.00 - @SaldoAna;
+
+    UPDATE Saldo_Utilizador
+    SET SaldoAtual = SaldoAtual + @Delta,
+        UltimaAtualizacao = GETDATE()
+    WHERE UtilizadorId = @UserIdAna;
+
+    INSERT INTO Transacao (ApostaId, UtilizadorId, TipoTransacao, Valor, DataHora, EstadoTransacao)
+    VALUES (NULL, @UserIdAna, 'DE', @Delta, GETDATE(), 2);
+END
+
+PRINT '=== Saldos reconciliados com sucesso ===';
+GO
+
+USE Apostas;
+GO
+
+-- ============================================================
+-- 3. Criar jogos de teste apenas se não existirem
 -- ============================================================
 DECLARE @JogoId INT;
 
-EXEC sp_InserirJogo @CodigoJogo = 'FUT-2025-0101', @DataHora = '2025-04-20 15:00',
-    @EquipaCasa = 'SL Benfica', @EquipaFora = 'FC Porto', 
-    @Competicao = 'Primeira Liga', @Estado = 1, @NovoId = @JogoId OUTPUT;
-PRINT 'Jogo 1 criado: ' + CAST(@JogoId AS VARCHAR);
+IF NOT EXISTS (SELECT 1 FROM Jogo WHERE CodigoJogo = 'FUT-2025-0101')
+BEGIN
+    EXEC sp_InserirJogo
+        @CodigoJogo = 'FUT-2025-0101',
+        @DataHora = '2025-04-20 15:00',
+        @EquipaCasa = 'SL Benfica',
+        @EquipaFora = 'FC Porto',
+        @Competicao = 'Primeira Liga',
+        @Estado = 1,
+        @NovoId = @JogoId OUTPUT;
+END
 
-EXEC sp_InserirJogo @CodigoJogo = 'FUT-2025-0102', @DataHora = '2025-04-20 17:30',
-    @EquipaCasa = 'Sporting CP', @EquipaFora = 'SC Braga', 
-    @Competicao = 'Primeira Liga', @Estado = 1, @NovoId = @JogoId OUTPUT;
-PRINT 'Jogo 2 criado: ' + CAST(@JogoId AS VARCHAR);
+IF NOT EXISTS (SELECT 1 FROM Jogo WHERE CodigoJogo = 'FUT-2025-0102')
+BEGIN
+    EXEC sp_InserirJogo
+        @CodigoJogo = 'FUT-2025-0102',
+        @DataHora = '2025-04-20 17:30',
+        @EquipaCasa = 'Sporting CP',
+        @EquipaFora = 'SC Braga',
+        @Competicao = 'Primeira Liga',
+        @Estado = 1,
+        @NovoId = @JogoId OUTPUT;
+END
 
-EXEC sp_InserirJogo @CodigoJogo = 'FUT-2025-0103', @DataHora = '2025-04-20 20:00',
-    @EquipaCasa = 'Vitória SC', @EquipaFora = 'Gil Vicente', 
-    @Competicao = 'Primeira Liga', @Estado = 1, @NovoId = @JogoId OUTPUT;
-PRINT 'Jogo 3 criado: ' + CAST(@JogoId AS VARCHAR);
+IF NOT EXISTS (SELECT 1 FROM Jogo WHERE CodigoJogo = 'FUT-2025-0103')
+BEGIN
+    EXEC sp_InserirJogo
+        @CodigoJogo = 'FUT-2025-0103',
+        @DataHora = '2025-04-20 20:00',
+        @EquipaCasa = 'Vitória SC',
+        @EquipaFora = 'Gil Vicente',
+        @Competicao = 'Primeira Liga',
+        @Estado = 1,
+        @NovoId = @JogoId OUTPUT;
+END
 
--- Depositar dinheiro extra para testes
-USE Pagamentos;
-EXEC sp_DepositarDinheiro @UtilizadorId = 1, @Valor = 100.00;
-EXEC sp_DepositarDinheiro @UtilizadorId = 2, @Valor = 100.00;
-USE Apostas;
-
--- ============================================================
--- 3. Registar apostas de teste
--- ============================================================
-DECLARE @ApostaId INT;
-
--- Tiago aposta 10€ no Benfica (tipo "1", odd 1.85)
-EXEC sp_InserirAposta @JogoId = 1, @UtilizadorId = 1, @TipoAposta = '1',
-    @ValorApostado = 10.00, @OddMomento = 1.85, @DataHora = GETDATE(), @NovoId = @ApostaId OUTPUT;
-PRINT 'Aposta 1 criada: ' + CAST(@ApostaId AS VARCHAR);
-
--- João aposta 15€ no empate Benfica-Porto (tipo "X", odd 3.40)
-EXEC sp_InserirAposta @JogoId = 1, @UtilizadorId = 2, @TipoAposta = 'X',
-    @ValorApostado = 15.00, @OddMomento = 3.40, @DataHora = GETDATE(), @NovoId = @ApostaId OUTPUT;
-PRINT 'Aposta 2 criada: ' + CAST(@ApostaId AS VARCHAR);
-
--- Tiago aposta 5€ no Sporting (tipo "1", odd 1.50)
-EXEC sp_InserirAposta @JogoId = 2, @UtilizadorId = 1, @TipoAposta = '1',
-    @ValorApostado = 5.00, @OddMomento = 1.50, @DataHora = GETDATE(), @NovoId = @ApostaId OUTPUT;
-PRINT 'Aposta 3 criada: ' + CAST(@ApostaId AS VARCHAR);
-
--- ============================================================
--- 4. Verificar saldos após apostas
--- ============================================================
-PRINT '--- Saldos após apostas ---';
-SELECT u.Nome, s.SaldoAtual
-FROM Utilizador u
-INNER JOIN [Pagamentos].[dbo].[Saldo_Utilizador] s ON u.Id = s.UtilizadorId;
-
--- ============================================================
--- 5. Simular finalização do jogo 1 (Benfica 2-1 Porto)
--- ============================================================
-PRINT '--- Simular jogo Benfica 2-1 Porto ---';
-
--- Passar para Em Curso
-EXEC sp_AtualizarEstadoResultadoJogo @CodigoJogo = 'FUT-2025-0101', @NovoEstado = 2, 
-    @GolosCasa = 0, @GolosFora = 0;
-
--- Passar para Finalizado com resultado
-EXEC sp_AtualizarEstadoResultadoJogo @CodigoJogo = 'FUT-2025-0101', @NovoEstado = 3, 
-    @GolosCasa = 2, @GolosFora = 1;
-
--- Resolver apostas
-EXEC sp_ResolverApostasJogo @CodigoJogo = 'FUT-2025-0101';
-
--- ============================================================
--- 6. Verificar resolução
--- ============================================================
-PRINT '--- Apostas após resolução ---';
-SELECT a.Id, a.TipoAposta, a.ValorApostado, a.OddMomento, a.EstadoAposta,
-       CASE a.EstadoAposta WHEN 1 THEN 'Pendente' WHEN 2 THEN 'Ganha' 
-            WHEN 3 THEN 'Perdida' WHEN 4 THEN 'Anulada' END AS Descricao
-FROM Aposta a WHERE a.JogoId = 1;
-
-PRINT '--- Saldos finais ---';
-SELECT u.Nome, s.SaldoAtual
-FROM Utilizador u
-INNER JOIN [Pagamentos].[dbo].[Saldo_Utilizador] s ON u.Id = s.UtilizadorId;
-
-PRINT '--- Transações registadas ---';
-SELECT * FROM [Pagamentos].[dbo].[Transacao] ORDER BY DataHora;
-
-PRINT '=== Dados de teste inseridos e fluxo validado ===';
+PRINT '=== Seed base da BetStrike carregado com sucesso ===';
 GO
