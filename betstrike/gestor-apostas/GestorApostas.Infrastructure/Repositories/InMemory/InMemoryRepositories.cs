@@ -147,7 +147,7 @@ namespace GestorApostas.Infrastructure.Repositories.InMemory
         {
             utilizador.Id = Interlocked.Increment(ref _nextId);
             _utilizadores[utilizador.Id] = utilizador;
-            _saldos[utilizador.Id] = 50.00m; // Saldo inicial promoção
+            _saldos[utilizador.Id] = 50.00m;
             return Task.FromResult(utilizador.Id);
         }
 
@@ -162,6 +162,14 @@ namespace GestorApostas.Infrastructure.Repositories.InMemory
             if (!_saldos.TryGetValue(utilizadorId, out var saldo))
                 throw new NotFoundException($"Saldo do utilizador #{utilizadorId} não encontrado.");
             return Task.FromResult(saldo);
+        }
+
+        public Task DepositarAsync(int utilizadorId, decimal valor)
+        {
+            if (!_saldos.ContainsKey(utilizadorId))
+                throw new NotFoundException($"Utilizador #{utilizadorId} não encontrado.");
+            _saldos[utilizadorId] += valor;
+            return Task.CompletedTask;
         }
     }
 

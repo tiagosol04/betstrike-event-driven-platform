@@ -1,7 +1,4 @@
 ﻿using GestorApostas.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GestorApostas.Application.Services.UtilizadorService
 {
@@ -9,5 +6,7 @@ namespace GestorApostas.Application.Services.UtilizadorService
     {
         Task<int> CriarAsync(string nome, string email);
         Task<Utilizador> ObterPorIdAsync(int id);
+        Task DepositarAsync(int utilizadorId, decimal valor);
+        Task<decimal> ObterSaldoAsync(int utilizadorId);
     }
 }

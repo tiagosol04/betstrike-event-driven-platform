@@ -13,12 +13,6 @@ namespace GestorApostas.Application.Services.UtilizadorService
             _utilizadorRepo = utilizadorRepo;
         }
 
-        /// <summary>
-        /// Cria um novo utilizador. Operação atómica:
-        /// 1. INSERT na tabela Utilizador (BD Apostas)
-        /// 2. INSERT na tabela Saldo_Utilizador (BD Pagamentos) com saldo = 50.00€
-        /// Se um falhar, ambos revertem.
-        /// </summary>
         public async Task<int> CriarAsync(string nome, string email)
         {
             if (string.IsNullOrWhiteSpace(nome))
@@ -42,10 +36,25 @@ namespace GestorApostas.Application.Services.UtilizadorService
             var utilizador = await _utilizadorRepo.ObterPorIdAsync(id)
                 ?? throw new NotFoundException($"Utilizador #{id} não encontrado.");
 
-            // Obter saldo atual do sistema de pagamentos
             utilizador.SaldoAtual = await _utilizadorRepo.ObterSaldoAsync(id);
-
             return utilizador;
+        }
+
+        public async Task DepositarAsync(int utilizadorId, decimal valor)
+        {
+            if (valor <= 0)
+                throw new BusinessRuleException("O valor do depósito deve ser maior que zero.");
+
+            // Verificar se o utilizador existe
+            _ = await _utilizadorRepo.ObterPorIdAsync(utilizadorId)
+                ?? throw new NotFoundException($"Utilizador #{utilizadorId} não encontrado.");
+
+            await _utilizadorRepo.DepositarAsync(utilizadorId, valor);
+        }
+
+        public async Task<decimal> ObterSaldoAsync(int utilizadorId)
+        {
+            return await _utilizadorRepo.ObterSaldoAsync(utilizadorId);
         }
     }
 }
