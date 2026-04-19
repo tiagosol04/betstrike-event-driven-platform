@@ -1,3 +1,6 @@
 <Solution>
-  <Project Path="plataforma-resultados/plataforma-resultados.csproj" />
+  <Project Path="src/PlataformaResultados.Application/PlataformaResultados.Application.csproj" />
+  <Project Path="src/PlataformaResultados.Domain/PlataformaResultados.Domain.csproj" Id="608a8a64-93a5-486d-92f9-a8317d3ac56e" />
+  <Project Path="src/PlataformaResultados.Infrastructure/PlataformaResultados.Infrastructure.csproj" Id="6331e466-bec6-4a7d-93af-69116cb5e941" />
+  <Project Path="src/PlataformaResultados.PresentationApi/PlataformaResultados.Presentation.csproj" Id="8921cff9-4749-4a4f-8f24-13d268c44446" />
 </Solution>
