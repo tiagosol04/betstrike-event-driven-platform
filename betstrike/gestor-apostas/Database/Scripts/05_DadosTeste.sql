@@ -67,7 +67,6 @@ SELECT @SaldoTiago = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @User
 SELECT @SaldoJoao  = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @UserIdJoao;
 SELECT @SaldoAna   = SaldoAtual FROM Saldo_Utilizador WHERE UtilizadorId = @UserIdAna;
 
--- Tiago -> alvo 150€
 IF @UserIdTiago IS NOT NULL AND @SaldoTiago IS NOT NULL AND @SaldoTiago < 150.00
 BEGIN
     SET @Delta = 150.00 - @SaldoTiago;
@@ -81,7 +80,6 @@ BEGIN
     VALUES (NULL, @UserIdTiago, 'DE', @Delta, GETDATE(), 2);
 END
 
--- João -> alvo 150€
 IF @UserIdJoao IS NOT NULL AND @SaldoJoao IS NOT NULL AND @SaldoJoao < 150.00
 BEGIN
     SET @Delta = 150.00 - @SaldoJoao;
@@ -95,7 +93,6 @@ BEGIN
     VALUES (NULL, @UserIdJoao, 'DE', @Delta, GETDATE(), 2);
 END
 
--- Ana -> alvo 50€
 IF @UserIdAna IS NOT NULL AND @SaldoAna IS NOT NULL AND @SaldoAna < 50.00
 BEGIN
     SET @Delta = 50.00 - @SaldoAna;

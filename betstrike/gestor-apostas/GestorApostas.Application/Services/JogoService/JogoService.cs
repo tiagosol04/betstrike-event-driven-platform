@@ -40,10 +40,6 @@ namespace GestorApostas.Application.Services.JogoService
                 ValidarTransicaoEstado(jogo.Estado, novoEstado);
             }
 
-            // A SP trata de tudo internamente:
-            // 1. Atualiza o estado do jogo
-            // 2. Insere/atualiza o resultado (golos)
-            // 3. Resolve apostas automaticamente se estado terminal
             await _jogoRepo.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
         }
 

@@ -1,4 +1,3 @@
-using GestorApostas.Application.Services;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;

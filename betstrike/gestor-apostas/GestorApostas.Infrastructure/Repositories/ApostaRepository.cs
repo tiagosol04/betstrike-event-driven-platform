@@ -113,6 +113,7 @@ namespace GestorApostas.Infrastructure.Repositories
             {
                 Id = (int)r.Id,
                 JogoId = (int)r.JogoId,
+                CodigoJogo = r.CodigoJogo,
                 UtilizadorId = (int)r.UtilizadorId,
                 TipoAposta = (string)r.TipoAposta,
                 ValorApostado = (decimal)r.ValorApostado,

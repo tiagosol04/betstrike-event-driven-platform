@@ -1,4 +1,3 @@
-
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
@@ -39,6 +38,7 @@ namespace gestor_apostas.Controllers
                 var aposta = new Aposta
                 {
                     JogoId = jogo.Id,
+                    CodigoJogo = jogo.CodigoJogo,
                     UtilizadorId = request.UtilizadorId,
                     TipoAposta = request.TipoAposta.ToUpper(),
                     ValorApostado = request.ValorApostado,
@@ -46,7 +46,10 @@ namespace gestor_apostas.Controllers
                 };
 
                 var id = await _apostaService.RegistarApostaAsync(aposta);
-                return CreatedAtAction(nameof(ObterPorId), new { id },
+
+                return CreatedAtAction(
+                    nameof(ObterPorId),
+                    new { id },
                     new CriadoResponse(id, "Aposta registada com sucesso."));
             }
             catch (NotFoundException ex) { return NotFound(new ErrorResponse(404, ex.Message)); }
@@ -89,6 +92,7 @@ namespace gestor_apostas.Controllers
             {
                 Id = a.Id,
                 JogoId = a.JogoId,
+                CodigoJogo = a.CodigoJogo,
                 UtilizadorId = a.UtilizadorId,
                 TipoAposta = a.TipoAposta,
                 ValorApostado = a.ValorApostado,
@@ -117,6 +121,7 @@ namespace gestor_apostas.Controllers
                 {
                     Id = a.Id,
                     JogoId = a.JogoId,
+                    CodigoJogo = a.CodigoJogo,
                     UtilizadorId = a.UtilizadorId,
                     TipoAposta = a.TipoAposta,
                     ValorApostado = a.ValorApostado,

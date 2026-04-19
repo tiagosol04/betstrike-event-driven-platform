@@ -14,6 +14,14 @@ namespace GestorApostas.Domain.Entities
         /// <summary>FK para o jogo apostado</summary>
         public int JogoId { get; set; }
 
+        /// <summary>
+        /// Código do jogo (ex: FUT-2025-0102).
+        /// Não é persistido diretamente na tabela Aposta; é preenchido quando a aposta
+        /// é devolvida em queries que fazem join com a tabela Jogo.
+        /// Útil para respostas da API e dashboards.
+        /// </summary>
+        public string? CodigoJogo { get; set; }
+
         /// <summary>Id do utilizador que fez a aposta</summary>
         public int UtilizadorId { get; set; }
 
