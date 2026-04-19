@@ -92,21 +92,30 @@ public class MenuRunner : IMenuRunner
 
     private async Task GerarNovaJornadaAsync()
     {
-        Console.Write("Número da jornada (1-34): ");
-        var input = Console.ReadLine();
+        Console.Write("Ano (2025-2100): ");
+        var inputAno = Console.ReadLine();
 
-        if (!int.TryParse(input, out var numeroJornada) || numeroJornada < 1 || numeroJornada > 34)
+        if (!int.TryParse(inputAno, out var ano) || ano < 2025 || ano > 2100)
         {
-            Console.WriteLine("Número inválido.");
+            Console.WriteLine("Ano inválido.");
+            return;
+        }
+
+        Console.Write("Número da jornada (1-34): ");
+        var inputJornada = Console.ReadLine();
+
+        if (!int.TryParse(inputJornada, out var numeroJornada) || numeroJornada < 1 || numeroJornada > 34)
+        {
+            Console.WriteLine("Número da jornada inválido.");
             return;
         }
 
         var fixtureService = _provider.GetRequiredService<IGenerateFixtureService>();
-        var jornada = fixtureService.GerarJornada(numeroJornada);
+        var jornada = fixtureService.GerarJornada(ano, numeroJornada);
 
         _contexto.Definir(jornada);
 
-        Console.WriteLine($"Jornada {numeroJornada} gerada com sucesso.");
+        Console.WriteLine($"Jornada {numeroJornada} de {ano} gerada com sucesso.");
         await Task.CompletedTask;
     }
 

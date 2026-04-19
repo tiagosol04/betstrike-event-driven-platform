@@ -8,40 +8,49 @@ namespace GeradorDadosFutebol.Application.Services.GenerateFixtureService;
 public class GenerateFixtureService : IGenerateFixtureService
 {
     private readonly IGameCodeGenerator gameCodeGenerator;
-    private readonly ICurrentMatchdayStore currentMatchdayStore;
 
     public GenerateFixtureService(
-        IGameCodeGenerator gameCodeGenerator, 
-        ICurrentMatchdayStore currentMatchdayStore)
+        IGameCodeGenerator gameCodeGenerator)
     {
         this.gameCodeGenerator = gameCodeGenerator;
-        this.currentMatchdayStore = currentMatchdayStore;
     }
 
-    public Jornada GerarJornada(int numeroJornada)
+    public Jornada GerarJornada(int ano, int numeroJornada)
     {
+        if (ano < 2025)
+            throw new ArgumentOutOfRangeException(
+                nameof(ano),
+                "Calma aí viajante do tempo — ainda não temos dados antes de 2025.");
+
+        if (ano > 2100)
+            throw new ArgumentOutOfRangeException(
+                nameof(ano),
+                "Isso já é futebol intergaláctico. Fica abaixo de 2100 por agora.");
+
         if (numeroJornada < 1 || numeroJornada > 34)
             throw new ArgumentOutOfRangeException(
-                nameof(numeroJornada), "A jornada tem de estar entre 1 e 34.");
+                nameof(numeroJornada),
+                "A jornada tem de estar entre 1 e 34.");
 
-        var calendario = GerarCalendarioCompleto();
+        var calendario = GerarCalendarioCompleto(ano);
         return calendario.Jornadas.Single(j => j.Numero == numeroJornada);
     }
 
-    private Calendario GerarCalendarioCompleto()
+    private Calendario GerarCalendarioCompleto(int ano)
     {
         var equipas = ObterEquipas();
         var random = new Random();
         equipas = equipas.OrderBy(_ => random.Next()).ToList();
-        var primeiraVolta = GerarPrimeiraVolta(equipas);
-        var segundaVolta = GerarSegundaVolta(primeiraVolta);
+
+        var primeiraVolta = GerarPrimeiraVolta(ano, equipas);
+        var segundaVolta = GerarSegundaVolta(ano, primeiraVolta);
 
         var jornadas = primeiraVolta.Concat(segundaVolta).ToList();
 
         return new Calendario(jornadas);
     }
 
-    private List<Jornada> GerarPrimeiraVolta(List<Equipa> equipas)
+    private List<Jornada> GerarPrimeiraVolta(int ano, List<Equipa> equipas)
     {
         var jornadas = new List<Jornada>();
         var rotacao = new List<Equipa>(equipas);
@@ -65,7 +74,7 @@ public class GenerateFixtureService : IGenerateFixtureService
 
                 var numeroJornada = ronda + 1;
                 var numeroJogo = i + 1;
-                var codigo = gameCodeGenerator.Gerar(numeroJornada, numeroJogo);
+                var codigo = gameCodeGenerator.Gerar(ano, numeroJornada, numeroJogo);
                 var horaJogo = horaBase.AddMinutes(i * 30);
 
                 jogos.Add(new Jogo(
@@ -78,14 +87,13 @@ public class GenerateFixtureService : IGenerateFixtureService
             }
 
             jornadas.Add(new Jornada(ronda + 1, jogos));
-
             RotacionarEquipas(rotacao);
         }
 
         return jornadas;
     }
 
-    private List<Jornada> GerarSegundaVolta(List<Jornada> primeiraVolta)
+    private List<Jornada> GerarSegundaVolta(int ano, List<Jornada> primeiraVolta)
     {
         var segundaVolta = new List<Jornada>();
 
@@ -98,7 +106,7 @@ public class GenerateFixtureService : IGenerateFixtureService
 
             foreach (var jogo in jornadaPrimeiraVolta.Jogos)
             {
-                var codigo = gameCodeGenerator.Gerar(numeroNovaJornada, numeroJogo);
+                var codigo = gameCodeGenerator.Gerar(ano, numeroNovaJornada, numeroJogo);
 
                 jogos.Add(new Jogo(
                     codigo,

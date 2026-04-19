@@ -6,6 +6,6 @@ namespace GeradorDadosFutebol.Application.Services.GameCodeGenerator
 {
     public interface IGameCodeGenerator
     {
-        string Gerar(int numeroJornada, int numeroJogo);
+        string Gerar(int ano, int numeroJornada, int numeroJogo);
     }
 }

@@ -54,27 +54,27 @@ namespace GeradorDadosFutebol.Application.MenuConsole.CommandRunner
 
         private async Task GerarAsync(string[] args)
         {
-            if (!TryGetNumeroJornada(args, out var numeroJornada))
+            if (!TryGetAnoEJornada(args, out var ano, out var numeroJornada))
                 return;
 
             var fixtureService = _provider.GetRequiredService<IGenerateFixtureService>();
-            var jornada = fixtureService.GerarJornada(numeroJornada);
+            var jornada = fixtureService.GerarJornada(ano, numeroJornada);
 
             _contexto.Definir(jornada);
 
-            Console.WriteLine($"Jornada {numeroJornada} gerada com sucesso.");
+            Console.WriteLine($"Jornada {numeroJornada} de {ano} gerada com sucesso.");
             await Task.CompletedTask;
         }
 
         private async Task PublicarAsync(string[] args)
         {
-            if (!TryGetNumeroJornada(args, out var numeroJornada))
+            if (!TryGetAnoEJornada(args, out var ano, out var numeroJornada))
                 return;
 
             var fixtureService = _provider.GetRequiredService<IGenerateFixtureService>();
             var publishService = _provider.GetRequiredService<IPublishMatchdayScheduleService>();
 
-            var jornada = fixtureService.GerarJornada(numeroJornada);
+            var jornada = fixtureService.GerarJornada(ano, numeroJornada);
             _contexto.Definir(jornada);
 
             await publishService.PublicarJornadaAsync(jornada, CancellationToken.None);
@@ -85,13 +85,13 @@ namespace GeradorDadosFutebol.Application.MenuConsole.CommandRunner
 
         private async Task SimularAsync(string[] args)
         {
-            if (!TryGetNumeroJornada(args, out var numeroJornada))
+            if (!TryGetAnoEJornada(args, out var ano, out var numeroJornada))
                 return;
 
             var fixtureService = _provider.GetRequiredService<IGenerateFixtureService>();
             var simulateService = _provider.GetRequiredService<ISimulateMatchdayService>();
 
-            var jornada = fixtureService.GerarJornada(numeroJornada);
+            var jornada = fixtureService.GerarJornada(ano, numeroJornada);
             _contexto.Definir(jornada);
 
             await simulateService.SimularJornadaAsync(jornada, CancellationToken.None);
@@ -102,14 +102,14 @@ namespace GeradorDadosFutebol.Application.MenuConsole.CommandRunner
 
         private async Task FluxoCompletoAsync(string[] args)
         {
-            if (!TryGetNumeroJornada(args, out var numeroJornada))
+            if (!TryGetAnoEJornada(args, out var ano, out var numeroJornada))
                 return;
 
             var fixtureService = _provider.GetRequiredService<IGenerateFixtureService>();
             var publishService = _provider.GetRequiredService<IPublishMatchdayScheduleService>();
             var simulateService = _provider.GetRequiredService<ISimulateMatchdayService>();
 
-            var jornada = fixtureService.GerarJornada(numeroJornada);
+            var jornada = fixtureService.GerarJornada(ano, numeroJornada);
             _contexto.Definir(jornada);
 
             await publishService.PublicarJornadaAsync(jornada, CancellationToken.None);
@@ -121,18 +121,21 @@ namespace GeradorDadosFutebol.Application.MenuConsole.CommandRunner
             Console.WriteLine($"Fluxo completo da jornada {numeroJornada} concluído com sucesso.");
         }
 
-        private bool TryGetNumeroJornada(string[] args, out int numeroJornada)
+        private bool TryGetAnoEJornada(string[] args, out int ano, out int numeroJornada)
         {
+            ano = 0;
             numeroJornada = 0;
 
-            if (args.Length < 2 || !int.TryParse(
-                args[1], 
-                out numeroJornada) || 
-                numeroJornada < 1 || 
+            if (args.Length < 3 ||
+                !int.TryParse(args[1], out ano) ||
+                !int.TryParse(args[2], out numeroJornada) ||
+                ano < 2025 ||
+                ano > 2100 ||
+                numeroJornada < 1 ||
                 numeroJornada > 34)
             {
-                Console.WriteLine("Uso correto: <comando> <numeroJornada>");
-                Console.WriteLine("Exemplo: fluxo 1");
+                Console.WriteLine("Uso correto: <comando> <ano> <numeroJornada>");
+                Console.WriteLine("Exemplo: fluxo 2026 1");
                 return false;
             }
 

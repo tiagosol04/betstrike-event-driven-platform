@@ -22,11 +22,6 @@ namespace GeradorDadosFutebol.Infrastructure.Client
             CreateGameRequestDto request, 
             CancellationToken cancellationToken)
         {
-            logger.LogInformation(
-                "[POST] Criar jogo {Codigo} | {Casa} vs {Fora}",
-                request.Codigo,
-                request.EquipaCasa,
-                request.EquipaFora);
 
             var response = await httpClient
                 .PostAsJsonAsync("api/jogos", request, cancellationToken);
@@ -39,12 +34,6 @@ namespace GeradorDadosFutebol.Infrastructure.Client
             UpdateGameRequestDto request, 
             CancellationToken cancellationToken)
         {
-            logger.LogInformation(
-                "[PUT] Update {Codigo} | Estado={Estado} | {Casa}-{Fora}",
-                codigoJogo,
-                request.Estado,
-                request.GolosCasa,
-                request.GolosFora);
 
             var response = await httpClient
                 .PutAsJsonAsync($"api/jogos/{codigoJogo}", request, cancellationToken);

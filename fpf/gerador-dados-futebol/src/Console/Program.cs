@@ -11,8 +11,13 @@ using GeradorDadosFutebol.Domain.Entities;
 using GeradorDadosFutebol.Infrastructure.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 var host = Host.CreateDefaultBuilder(args)
+    .ConfigureLogging(logging =>
+    {
+        logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
+    })
     .ConfigureServices((context, services) =>
     {
         services.AddScoped<IGameCodeGenerator, GameCodeGenerator>();
@@ -27,15 +32,11 @@ var host = Host.CreateDefaultBuilder(args)
         services.AddSingleton<ICurrentMatchdayStore, CurrentMatchdayStore>();
         services.AddSingleton<JornadaAtualContexto>();
 
-        //services.AddScoped<IResultadosApiClient, FakeResultadosApiClient>();
         services.AddInfrastructure(context.Configuration);
     })
     .Build();
 
 using var scope = host.Services.CreateScope();
-
-//var runner = scope.ServiceProvider.GetRequiredService<IMenuRunner>();
-//await runner.RunAsync();
 
 if (args.Length == 0)
 {
@@ -47,4 +48,3 @@ else
     var commandRunner = scope.ServiceProvider.GetRequiredService<ICommandRunner>();
     await commandRunner.RunAsync(args);
 }
-

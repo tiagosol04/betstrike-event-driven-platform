@@ -6,9 +6,8 @@ namespace GeradorDadosFutebol.Application.Services.GameCodeGenerator
 {
     public class GameCodeGenerator : IGameCodeGenerator
     {
-        public string Gerar(int numeroJornada, int numeroJogo)
+        public string Gerar(int ano, int numeroJornada, int numeroJogo)
         {
-            var ano = DateTime.UtcNow.Year;
             return $"FUT-{ano}-{numeroJornada:D2}{numeroJogo:D2}";
         }
     }

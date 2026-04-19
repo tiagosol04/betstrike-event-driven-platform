@@ -7,6 +7,6 @@ namespace GeradorDadosFutebol.Application.Services.GenerateFixtureService
 {
     public interface IGenerateFixtureService
     {
-        Jornada GerarJornada(int numeroJornada);
+        Jornada GerarJornada(int ano, int numeroJornada);
     }
 }
