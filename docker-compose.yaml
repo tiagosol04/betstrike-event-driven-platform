@@ -3,6 +3,59 @@ version: "3.9"
 name: betstrike-ecosystem
 
 services:
+  gestor-apostas-api:
+    container_name: gestor-apostas-api
+    build:
+      context: ./betstrike/gestor-apostas
+      dockerfile: Dockerfile
+    image: betstrike/gestor-apostas-api:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "admin"
+      RabbitMQ__Password: "admin"
+      RabbitMQ__VirtualHost: "/"
+
+      ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+    ports:
+      - "8082:8080"
+    depends_on:
+      betstrike-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    networks:
+      - backend
+
+  betstrike-db:
+    container_name: betstrike-db
+    build:
+      context: ./betstrike/gestor-apostas/Database
+      dockerfile: Dockerfile
+    image: betstrike/betstrike-db:local
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "YourStrong!Passw0rd"
+    ports:
+      - "14332:1433"
+    volumes:
+      - betstrike-db-data:/var/opt/mssql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
   gerador-dados-futebol:
     container_name: gerador-dados-futebol
     build:
@@ -20,6 +73,25 @@ services:
     profiles:
       - tools
 
+  rabbitmq:
+    container_name: rabbitmq
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - backend
+
 networks:
   backend:
     driver: bridge
+
+volumes:
+  rabbitmq-data:
+  betstrike-db-data:
