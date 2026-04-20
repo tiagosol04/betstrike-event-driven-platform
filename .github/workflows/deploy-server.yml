@@ -14,18 +14,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Create .env file
+      - name: Prepare target directory
         run: |
-          echo "SA_PASSWORD=${{ secrets.SA_PASSWORD }}" > .env
-          echo "RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}" >> .env
-          echo "RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}" >> .env
-          echo "GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}" >> .env
-          echo "GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}" >> .env
+          mkdir -p /home/ruirequeijo/apps/betstrike
+          rsync -a --delete \
+            --exclude ".git" \
+            --exclude ".github" \
+            --exclude "bin" \
+            --exclude "obj" \
+            ./ /home/ruirequeijo/apps/betstrike/
+
+      - name: Write .env file
+        run: |
+          echo "SA_PASSWORD=${{ secrets.SA_PASSWORD }}" > /home/ruirequeijo/apps/betstrike/.env
+          echo "RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}" >> /home/ruirequeijo/apps/betstrike/.env
+          echo "RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}" >> /home/ruirequeijo/apps/betstrike/.env
+          echo "GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}" >> /home/ruirequeijo/apps/betstrike/.env
+          echo "GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}" >> /home/ruirequeijo/apps/betstrike/.env
 
       - name: Deploy containers
         run: |
-          docker-compose \
-            --env-file .env \
-            -f docker-compose.yml \
-            -f docker-compose.server.yml \
-            up -d --build
+          cd /home/ruirequeijo/apps/betstrike
+          docker-compose -f docker-compose.yml -f docker-compose.server.yml down --remove-orphans || true
+          docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
