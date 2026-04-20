@@ -6,11 +6,15 @@ namespace GeradorDadosFutebol.Application.Services.GameSimulationService;
 public class GameSimulationService : IGameSimulationService
 {
     private readonly IResultadosApiClient _apiClient;
+    private readonly JornadaAtualContexto _contexto;
     private readonly Random _random = new();
 
-    public GameSimulationService(IResultadosApiClient apiClient)
+    public GameSimulationService(
+        IResultadosApiClient apiClient, 
+        JornadaAtualContexto contexto)
     {
         _apiClient = apiClient;
+        _contexto = contexto;
     }
 
     public async Task SimularAsync(Jogo jogo, CancellationToken cancellationToken)
@@ -23,6 +27,7 @@ public class GameSimulationService : IGameSimulationService
 
         for (int minuto = 10; minuto <= 90; minuto += 10)
         {
+            _contexto.AtualizarMinuto(minuto);
 
             await Task.Delay(10000, cancellationToken);
 

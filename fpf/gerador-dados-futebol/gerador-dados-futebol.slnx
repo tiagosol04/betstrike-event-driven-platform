@@ -3,6 +3,7 @@
     <Project Path="src/Application/GeradorDadosFutebol.Application.csproj" />
     <Project Path="src/Console/GeradorDadosFutebol.Console.csproj" />
     <Project Path="src/Domain/GeradorDadosFutebol.Domain.csproj" />
+    <Project Path="src/GeradorDadosFutebol.Web/GeradorDadosFutebol.Web.csproj" Id="f5f3cb13-75c3-45e8-a4d5-353bf1ba4628" />
     <Project Path="src/Infrastructure/GeradorDadosFutebol.Infrastructure.csproj" />
   </Folder>
 </Solution>
