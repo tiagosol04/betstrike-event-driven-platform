@@ -1,5 +1,6 @@
 using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Domain.Exceptions;
+using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Common;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
@@ -30,6 +31,10 @@ namespace gestor_apostas.Controllers
                 await _utilizadorService.DepositarAsync(request.UtilizadorId, request.Valor);
 
                 var saldo = await _utilizadorService.ObterSaldoAsync(request.UtilizadorId);
+
+                // Métricas de negócio
+                BetStrikeMetrics.DepositosRealizados.Inc();
+                BetStrikeMetrics.DepositosValorTotal.Inc((double)request.Valor);
 
                 return Ok(new
                 {

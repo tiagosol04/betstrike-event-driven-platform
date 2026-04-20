@@ -1,6 +1,7 @@
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
+using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Apostas;
 using gestor_apostas.Dtos.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -47,6 +48,10 @@ namespace gestor_apostas.Controllers
 
                 var id = await _apostaService.RegistarApostaAsync(aposta);
 
+                // Métricas de negócio
+                BetStrikeMetrics.ApostasRegistadas.WithLabels(aposta.TipoAposta).Inc();
+                BetStrikeMetrics.ApostasValorTotal.WithLabels(aposta.TipoAposta).Inc((double)aposta.ValorApostado);
+
                 return CreatedAtAction(
                     nameof(ObterPorId),
                     new { id },
@@ -67,6 +72,10 @@ namespace gestor_apostas.Controllers
             try
             {
                 await _apostaService.CancelarApostaAsync(id);
+
+                // Métrica de negócio
+                BetStrikeMetrics.ApostasCanceladas.Inc();
+
                 return Ok(new { Mensagem = $"Aposta #{id} cancelada com sucesso. Valor devolvido ao saldo." });
             }
             catch (NotFoundException ex) { return NotFound(new ErrorResponse(404, ex.Message)); }

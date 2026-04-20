@@ -1,4 +1,5 @@
 using GestorApostas.Domain.Exceptions;
+using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Resultados;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,9 @@ namespace gestor_apostas.Controllers
             {
                 var id = await _resultadoService.InserirResultadoAsync(
                     request.CodigoJogo, request.GolosCasa, request.GolosFora);
+
+                // Métrica de negócio
+                BetStrikeMetrics.ResultadosInseridos.Inc();
 
                 return CreatedAtAction(nameof(ObterPorCodigoJogo),
                     new { codigoJogo = request.CodigoJogo },
