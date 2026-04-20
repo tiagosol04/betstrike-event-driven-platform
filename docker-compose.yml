@@ -9,16 +9,15 @@ services:
     image: betstrike/gestor-apostas-api:local
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
       RabbitMQ__Enabled: "true"
       RabbitMQ__HostName: "rabbitmq"
       RabbitMQ__Port: "5672"
-      RabbitMQ__UserName: "admin"
-      RabbitMQ__Password: "admin"
+      RabbitMQ__UserName: "${RABBITMQ_USER}"
+      RabbitMQ__Password: "${RABBITMQ_PASS}"
       RabbitMQ__VirtualHost: "/"
-      ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
-      ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
+      ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
     ports:
       - "8082:8080"
     depends_on:
@@ -38,7 +37,7 @@ services:
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "YourStrong!Passw0rd"
+      SA_PASSWORD: "${SA_PASSWORD}"
     ports:
       - "14332:1433"
     volumes:
@@ -46,7 +45,7 @@ services:
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -C -Q 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '${SA_PASSWORD}' -C -Q 'SELECT 1' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -60,13 +59,12 @@ services:
     image: betstrike/plataforma-resultados-api:local
     restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
-      ConnectionStrings__DefaultConnection: "Server=plataforma-resultados-db,1433;Database=ResultadosDb;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True"
-      RabbitMq__HostName: "rabbitmq"
-      RabbitMq__Port: "5672"
-      RabbitMq__UserName: "admin"
-      RabbitMq__Password: "admin"
+      ConnectionStrings__DefaultConnection: "Server=plataforma-resultados-db,1433;Database=ResultadosDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "${RABBITMQ_USER}"
+      RabbitMQ__Password: "${RABBITMQ_PASS}"
     ports:
       - "8081:8080"
     depends_on:
@@ -83,7 +81,7 @@ services:
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "YourStrong!Passw0rd"
+      SA_PASSWORD: "${SA_PASSWORD}"
     ports:
       - "14333:1433"
     volumes:
@@ -91,7 +89,7 @@ services:
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -C -Q 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '${SA_PASSWORD}' -C -Q 'SELECT 1' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -107,7 +105,6 @@ services:
     stdin_open: true
     tty: true
     environment:
-      DOTNET_ENVIRONMENT: Development
       ResultadosApi__BaseUrl: "http://plataforma-resultados-api:8080/"
     depends_on:
       plataforma-resultados-api:
@@ -122,8 +119,8 @@ services:
     image: rabbitmq:3-management
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: admin
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASS}"
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -148,6 +145,9 @@ services:
     container_name: grafana
     image: grafana/grafana
     restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
     ports:
       - "3000:3000"
     volumes:
