@@ -1,5 +1,3 @@
-name: betstrike-ecosystem
-
 services:
   gestor-apostas-api:
     container_name: gestor-apostas-api
