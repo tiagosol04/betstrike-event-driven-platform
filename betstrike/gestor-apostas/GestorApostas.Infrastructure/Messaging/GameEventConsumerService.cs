@@ -4,6 +4,7 @@ using GestorApostas.Application.Services.JogoService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Events;
+using GestorApostas.Infrastructure.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -88,6 +89,8 @@ namespace GestorApostas.Infrastructure.Messaging
             {
                 await Task.Delay(1000, stoppingToken);
             }
+
+            await channel.CloseAsync();
         }
 
         private static async Task DeclareInfrastructureAsync(IChannel channel)
@@ -128,17 +131,27 @@ namespace GestorApostas.Infrastructure.Messaging
                 if (mensagem is null)
                 {
                     _logger.LogWarning("Mensagem recebida mas não foi possível desserializar para JogoEventMessage.");
+
+                    BetStrikeMetrics.MensagensErro.Inc();
+
                     await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false);
                     return;
                 }
 
                 await ProcessarEventoAsync(mensagem);
 
+                BetStrikeMetrics.MensagensRecebidas
+                    .WithLabels(mensagem.TipoEvento ?? "desconhecido")
+                    .Inc();
+
                 await channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Erro ao processar mensagem: {Json}", json);
+
+                BetStrikeMetrics.MensagensErro.Inc();
+
                 await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true);
             }
         }
@@ -189,6 +202,8 @@ namespace GestorApostas.Infrastructure.Messaging
             };
 
             await jogoService.InserirJogoAsync(novoJogo);
+
+            BetStrikeMetrics.JogosInseridos.Inc();
         }
 
         private async Task ProcessarJogoAtualizadoAsync(IJogoService jogoService, JogoEventMessage mensagem)
@@ -200,6 +215,7 @@ namespace GestorApostas.Infrastructure.Messaging
                     mensagem.CodigoJogo,
                     mensagem.Estado);
 
+                BetStrikeMetrics.MensagensErro.Inc();
                 return;
             }
 
@@ -217,6 +233,10 @@ namespace GestorApostas.Infrastructure.Messaging
                 estadoJogo,
                 mensagem.GolosCasa,
                 mensagem.GolosFora);
+
+            BetStrikeMetrics.JogosAtualizados
+                .WithLabels(estadoJogo.ToString())
+                .Inc();
         }
 
         private async Task ProcessarJogoFinalizadoAsync(IJogoService jogoService, JogoEventMessage mensagem)
@@ -232,6 +252,12 @@ namespace GestorApostas.Infrastructure.Messaging
                 EstadoJogo.Finalizado,
                 mensagem.GolosCasa,
                 mensagem.GolosFora);
+
+            BetStrikeMetrics.JogosAtualizados
+                .WithLabels(EstadoJogo.Finalizado.ToString())
+                .Inc();
+
+            BetStrikeMetrics.ResultadosInseridos.Inc();
         }
     }
 }
