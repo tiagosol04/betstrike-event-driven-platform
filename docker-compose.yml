@@ -112,6 +112,25 @@ services:
     profiles:
       - tools
 
+  gerador-dados-futebol-web:
+    container_name: gerador-dados-futebol-web
+    build:
+      context: ./fpf/gerador-dados-futebol
+      dockerfile: src/GeradorDadosFutebol.Web/Dockerfile
+    image: betstrike/gerador-dados-futebol-web:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: Development
+      ResultadosApi__BaseUrl: "http://plataforma-resultados-api:8080/"
+    ports:
+      - "8085:8080"
+    depends_on:
+      plataforma-resultados-api:
+        condition: service_started
+    networks:
+      - backend
+
   rabbitmq:
     container_name: rabbitmq
     image: rabbitmq:3-management
