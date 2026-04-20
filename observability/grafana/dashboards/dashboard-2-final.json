@@ -1,0 +1,129 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "🐳 Containers — Visão Geral",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Containers em Execução",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "targets": [{ "expr": "count(container_last_seen{name=~\".+\"})", "legendFormat": "Containers" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 3 }, { "color": "green", "value": 6 }] } } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "gauge",
+      "title": "CPU Total — Todos os Containers",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "targets": [{ "expr": "sum(rate(container_cpu_usage_seconds_total{name=~\".+\"}[1m])) * 100", "legendFormat": "CPU %" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 80 }] } } }
+    },
+    {
+      "type": "gauge",
+      "title": "Memória Total — Todos os Containers",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "targets": [{ "expr": "sum(container_memory_usage_bytes{name=~\".+\"}) / 1024 / 1024", "legendFormat": "MB" }],
+      "fieldConfig": { "defaults": { "unit": "decmbytes", "min": 0, "max": 4096, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 2048 }, { "color": "red", "value": 3500 }] } } }
+    },
+    {
+      "type": "stat",
+      "title": "Tráfego de Rede Total (Recebido)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "targets": [{ "expr": "sum(rate(container_network_receive_bytes_total[5m]))", "legendFormat": "Recebido" }],
+      "fieldConfig": { "defaults": { "unit": "Bps", "color": { "fixedColor": "blue", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "row",
+      "title": "⚡ CPU por Container",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "type": "timeseries",
+      "title": "Uso de CPU por Container (cores)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "targets": [{
+        "expr": "rate(container_cpu_usage_seconds_total{name=~\".*(gestor-apostas|plataforma-resultados|betstrike-db|rabbitmq|prometheus|grafana).*\"}[1m])",
+        "legendFormat": "{{name}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 20, "lineWidth": 2 } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } }
+    },
+    {
+      "type": "row",
+      "title": "🧠 Memória por Container",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "collapsed": false
+    },
+    {
+      "type": "timeseries",
+      "title": "Uso de Memória por Container",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 15 },
+      "targets": [{
+        "expr": "container_memory_usage_bytes{name=~\".*(gestor-apostas|plataforma-resultados|betstrike-db|rabbitmq|prometheus|grafana).*\"}",
+        "legendFormat": "{{name}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 20, "lineWidth": 2 } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max", "last"] } }
+    },
+    {
+      "type": "bargauge",
+      "title": "Memória Atual por Container",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
+      "targets": [{
+        "expr": "container_memory_usage_bytes{name=~\".*(gestor-apostas|plataforma-resultados|betstrike-db|rabbitmq|prometheus|grafana).*\"}",
+        "legendFormat": "{{name}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "bytes", "color": { "mode": "continuous-BlPu" } } },
+      "options": { "displayMode": "gradient", "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "bargauge",
+      "title": "CPU Atual por Container",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 23 },
+      "targets": [{
+        "expr": "rate(container_cpu_usage_seconds_total{name=~\".*(gestor-apostas|plataforma-resultados|betstrike-db|rabbitmq|prometheus|grafana).*\"}[1m]) * 100",
+        "legendFormat": "{{name}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "color": { "mode": "continuous-GrYlRd" } } },
+      "options": { "displayMode": "gradient", "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "row",
+      "title": "🌐 Rede (experimental — pode estar sem dados dependendo do host)",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+      "collapsed": true,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Tráfego Recebido",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+          "targets": [{ "expr": "sum by (name) (rate(container_network_receive_bytes_total[5m]))", "legendFormat": "{{name}} RX" }],
+          "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "lineInterpolation": "smooth" } } },
+          "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] } }
+        },
+        {
+          "type": "timeseries",
+          "title": "Tráfego Enviado",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+          "targets": [{ "expr": "sum by (name) (rate(container_network_transmit_bytes_total[5m]))", "legendFormat": "{{name}} TX" }],
+          "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "lineInterpolation": "smooth" } } },
+          "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] } }
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["betstrike", "infrastructure", "containers", "cadvisor"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "BetStrike — Infrastructure & Containers",
+  "uid": "betstrike-infra-v3"
+}
