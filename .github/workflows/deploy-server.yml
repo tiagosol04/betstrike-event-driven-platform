@@ -8,62 +8,22 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Setup SSH
-        shell: bash
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_HOST: ${{ secrets.HOST }}
+      - name: Write .env
         run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          test -n "$SSH_HOST"
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          cat > .env <<EOF
+SA_PASSWORD=${{ secrets.SA_PASSWORD }}
+RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}
+RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
+GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
+GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+EOF
 
-      - name: Define app directory
-        shell: bash
+      - name: Deploy
         run: |
-          echo "APP_DIR=/home/${{ secrets.USER }}/apps/betstrike" >> "$GITHUB_ENV"
-
-      - name: Ensure remote directory exists
-        shell: bash
-        run: |
-          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "mkdir -p '$APP_DIR'"
-
-      - name: Sync project to server
-        shell: bash
-        run: |
-          rsync -az --delete \
-            --exclude ".git" \
-            --exclude ".github" \
-            --exclude "bin" \
-            --exclude "obj" \
-            --exclude ".env.local" \
-            ./ "${{ secrets.USER }}@${{ secrets.HOST }}:$APP_DIR/"
-
-      - name: Create remote .env
-        shell: bash
-        run: |
-          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "
-            echo 'SA_PASSWORD=${{ secrets.SA_PASSWORD }}' > '$APP_DIR/.env' &&
-            echo 'RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}' >> '$APP_DIR/.env' &&
-            echo 'RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}' >> '$APP_DIR/.env' &&
-            echo 'GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}' >> '$APP_DIR/.env' &&
-            echo 'GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}' >> '$APP_DIR/.env'
-          "
-
-      - name: Deploy on server
-        shell: bash
-        run: |
-          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "
-            cd '$APP_DIR' &&
-            docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
-          "
+          docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
