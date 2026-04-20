@@ -1,0 +1,202 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "🎰 Apostas — Atividade em Tempo Real",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Total Apostas Registadas",
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 1 },
+      "targets": [{ "expr": "sum(betstrike_apostas_registadas_total)", "legendFormat": "Apostas" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Volume Apostado (€)",
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 1 },
+      "targets": [{ "expr": "sum(betstrike_apostas_valor_apostado_euros_total)", "legendFormat": "EUR" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "currencyEUR", "decimals": 2 } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Apostas Canceladas",
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 1 },
+      "targets": [{ "expr": "betstrike_apostas_canceladas_total", "legendFormat": "Canceladas" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "orange", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Distribuição por Tipo de Aposta",
+      "description": "1 = Vitória Casa, X = Empate, 2 = Vitória Fora",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
+      "targets": [{ "expr": "betstrike_apostas_registadas_total", "legendFormat": "Tipo {{tipo_aposta}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "piechart",
+      "title": "Volume (€) por Tipo de Aposta",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 1 },
+      "targets": [{ "expr": "betstrike_apostas_valor_apostado_euros_total", "legendFormat": "{{tipo_aposta}}" }],
+      "fieldConfig": { "defaults": { "unit": "currencyEUR" } },
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Apostas por Minuto (por tipo)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [{ "expr": "sum by (tipo_aposta) (rate(betstrike_apostas_registadas_total[1m])) * 60", "legendFormat": "Tipo {{tipo_aposta}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "stacking": { "mode": "normal" } } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Volume Apostado por Minuto (€)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [{ "expr": "sum(rate(betstrike_apostas_valor_apostado_euros_total[1m])) * 60", "legendFormat": "EUR / min" }],
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "custom": { "drawStyle": "line", "fillOpacity": 25, "lineWidth": 2, "lineInterpolation": "smooth" }, "color": { "fixedColor": "blue", "mode": "fixed" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean", "max"] } }
+    },
+    {
+      "type": "row",
+      "title": "⚽ Jogos & Resultados",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Jogos Inseridos",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 15 },
+      "targets": [{ "expr": "betstrike_jogos_inseridos_total", "legendFormat": "Jogos" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Resultados Inseridos",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 15 },
+      "targets": [{ "expr": "betstrike_resultados_inseridos_total", "legendFormat": "Resultados" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "purple", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Utilizadores Criados",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 15 },
+      "targets": [{ "expr": "betstrike_utilizadores_criados_total", "legendFormat": "Users" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "super-light-blue", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Jogos Atualizados por Estado",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 15 },
+      "targets": [{ "expr": "betstrike_jogos_atualizados_total", "legendFormat": "{{novo_estado}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "stat",
+      "title": "Depósitos Realizados",
+      "gridPos": { "h": 4, "w": 3, "x": 18, "y": 15 },
+      "targets": [{ "expr": "betstrike_depositos_total", "legendFormat": "Depósitos" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "yellow", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Volume Depositado (€)",
+      "gridPos": { "h": 4, "w": 3, "x": 21, "y": 15 },
+      "targets": [{ "expr": "betstrike_depositos_valor_euros_total", "legendFormat": "EUR" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "yellow", "mode": "fixed" }, "unit": "currencyEUR", "decimals": 2 } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Jogos Atualizados por Minuto (por estado)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "targets": [{ "expr": "sum by (novo_estado) (rate(betstrike_jogos_atualizados_total[1m])) * 60", "legendFormat": "{{novo_estado}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum"] } }
+    },
+    {
+      "type": "row",
+      "title": "🐇 RabbitMQ — Eventos Consumidos",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Mensagens Processadas",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 28 },
+      "targets": [{ "expr": "sum(betstrike_rabbitmq_mensagens_recebidas_total)", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Mensagens com Erro",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 28 },
+      "targets": [{ "expr": "betstrike_rabbitmq_mensagens_erro_total", "legendFormat": "Erros" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Mensagens por Tipo de Evento",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 28 },
+      "targets": [{ "expr": "betstrike_rabbitmq_mensagens_recebidas_total", "legendFormat": "{{tipo_evento}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Eventos RabbitMQ por Minuto",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 28 },
+      "targets": [{ "expr": "sum by (tipo_evento) (rate(betstrike_rabbitmq_mensagens_recebidas_total[1m])) * 60", "legendFormat": "{{tipo_evento}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "line", "fillOpacity": 20, "lineWidth": 2, "lineInterpolation": "smooth" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean"] } }
+    },
+    {
+      "type": "row",
+      "title": "🚨 Erros de Negócio",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 36 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Total Erros de Negócio",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 37 },
+      "targets": [{ "expr": "sum(betstrike_erros_negocio_total)", "legendFormat": "Erros" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] } } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Erros por Tipo",
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 37 },
+      "targets": [{ "expr": "betstrike_erros_negocio_total", "legendFormat": "{{tipo}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Erros de Negócio por Minuto",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 37 },
+      "targets": [{ "expr": "sum by (tipo) (rate(betstrike_erros_negocio_total[1m])) * 60", "legendFormat": "{{tipo}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "bars", "fillOpacity": 60, "stacking": { "mode": "normal" } } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum"] } }
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["betstrike", "business", "apostas", "custom-metrics"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "BetStrike — Business Intelligence",
+  "uid": "betstrike-business"
+}

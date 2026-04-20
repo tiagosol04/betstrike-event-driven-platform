@@ -1,0 +1,186 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "🟢 Estado do Ecossistema",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Serviços Ativos",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [{ "expr": "count(up == 1)", "legendFormat": "Ativos" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 2 }, { "color": "green", "value": 4 }] } } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Gestor Apostas API",
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 1 },
+      "targets": [{ "expr": "up{job=\"gestor-apostas-api\"}", "legendFormat": "Status" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }, "mappings": [{ "type": "value", "options": { "0": { "text": "OFFLINE", "color": "red" }, "1": { "text": "ONLINE", "color": "green" } } }] } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Plataforma Resultados API",
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 1 },
+      "targets": [{ "expr": "up{job=\"plataforma-resultados-api\"}", "legendFormat": "Status" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }, "mappings": [{ "type": "value", "options": { "0": { "text": "OFFLINE", "color": "red" }, "1": { "text": "ONLINE", "color": "green" } } }] } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Prometheus",
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 1 },
+      "targets": [{ "expr": "up{job=\"prometheus\"}", "legendFormat": "Status" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }, "mappings": [{ "type": "value", "options": { "0": { "text": "OFFLINE", "color": "red" }, "1": { "text": "ONLINE", "color": "green" } } }] } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "cAdvisor",
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 1 },
+      "targets": [{ "expr": "up{job=\"cadvisor\"}", "legendFormat": "Status" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }, "mappings": [{ "type": "value", "options": { "0": { "text": "OFFLINE", "color": "red" }, "1": { "text": "ONLINE", "color": "green" } } }] } },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "row",
+      "title": "📊 Tráfego HTTP — APIs BetStrike",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests por Segundo (ambas APIs)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "expr": "sum by (job, http_request_method, http_response_status_code) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_count{job=~\"gestor-apostas-api|plataforma-resultados-api\"}[1m]))",
+          "legendFormat": "{{job}} {{http_request_method}} {{http_response_status_code}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2, "pointSize": 4, "showPoints": "auto" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Latência de Requests (p50 / p90 / p99)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"gestor-apostas-api\"}[5m])))",
+          "legendFormat": "Gestor p50"
+        },
+        {
+          "expr": "histogram_quantile(0.90, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"gestor-apostas-api\"}[5m])))",
+          "legendFormat": "Gestor p90"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"gestor-apostas-api\"}[5m])))",
+          "legendFormat": "Gestor p99"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"plataforma-resultados-api\"}[5m])))",
+          "legendFormat": "Plataforma p50"
+        },
+        {
+          "expr": "histogram_quantile(0.90, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"plataforma-resultados-api\"}[5m])))",
+          "legendFormat": "Plataforma p90"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_bucket{job=\"plataforma-resultados-api\"}[5m])))",
+          "legendFormat": "Plataforma p99"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 10, "lineWidth": 2 } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Total Requests — Gestor Apostas",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 14 },
+      "targets": [{ "expr": "sum(microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"gestor-apostas-api\"})", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Total Requests — Plataforma Resultados",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 14 },
+      "targets": [{ "expr": "sum(microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"plataforma-resultados-api\"})", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "purple", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Status Codes — Gestor Apostas",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 14 },
+      "targets": [{ "expr": "sum by (http_response_status_code) (microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"gestor-apostas-api\"})", "legendFormat": "HTTP {{http_response_status_code}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "piechart",
+      "title": "Status Codes — Plataforma Resultados",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 14 },
+      "targets": [{ "expr": "sum by (http_response_status_code) (microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"plataforma-resultados-api\"})", "legendFormat": "HTTP {{http_response_status_code}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "stat",
+      "title": "Requests Em Progresso — Gestor",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 22 },
+      "targets": [{ "expr": "sum(microsoft_aspnetcore_hosting_http_server_active_requests{job=\"gestor-apostas-api\"})", "legendFormat": "In progress" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] } } },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Requests Em Progresso — Plataforma",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 22 },
+      "targets": [{ "expr": "sum(microsoft_aspnetcore_hosting_http_server_active_requests{job=\"plataforma-resultados-api\"})", "legendFormat": "In progress" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] } } },
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "row",
+      "title": "🔍 Endpoints — Gestor Apostas",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 26 },
+      "collapsed": false
+    },
+    {
+      "type": "table",
+      "title": "Top Endpoints — Gestor Apostas",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
+      "targets": [{
+        "expr": "sort_desc(sum by (http_route, http_request_method) (microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"gestor-apostas-api\"}))",
+        "legendFormat": "{{http_request_method}} {{http_route}}",
+        "format": "table",
+        "instant": true
+      }],
+      "transformations": [{ "id": "organize", "options": { "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": true } } }]
+    },
+    {
+      "type": "bargauge",
+      "title": "Latência Média por Endpoint — Gestor Apostas",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
+      "targets": [{
+        "expr": "sum by (http_route) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_sum{job=\"gestor-apostas-api\"}[5m])) / sum by (http_route) (rate(microsoft_aspnetcore_hosting_http_server_request_duration_count{job=\"gestor-apostas-api\"}[5m]))",
+        "legendFormat": "{{http_route}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "s", "color": { "mode": "continuous-GrYlRd" } } },
+      "options": { "displayMode": "gradient", "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["betstrike", "overview", "apis"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "BetStrike — Ecosystem Overview",
+  "uid": "betstrike-overview-v3"
+}
