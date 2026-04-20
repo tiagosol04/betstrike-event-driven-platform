@@ -1,12 +1,12 @@
 apiVersion: 1
 
 providers:
-  - name: "betstrike-dashboards"
+  - name: 'betstrike-dashboards'
     orgId: 1
-    folder: "BetStrike"
+    folder: 'BetStrike'
     type: file
     disableDeletion: false
-    allowUiUpdates: true
+    editable: true
     updateIntervalSeconds: 10
     options:
       path: /etc/grafana/dashboards
