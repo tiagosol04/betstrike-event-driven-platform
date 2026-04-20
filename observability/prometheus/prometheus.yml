@@ -10,3 +10,13 @@ scrape_configs:
   - job_name: 'cadvisor'
     static_configs:
       - targets: ['cadvisor:8080']
+
+  - job_name: 'gestor-apostas-api'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['gestor-apostas-api:8080']
+
+  - job_name: 'plataforma-resultados-api'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['plataforma-resultados-api:8080']
