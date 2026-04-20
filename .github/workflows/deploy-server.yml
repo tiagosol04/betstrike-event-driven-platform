@@ -25,12 +25,12 @@ jobs:
       - name: Define app directory
         shell: bash
         run: |
-          echo "APP_DIR=/home/${{ secrets.USER }}/apps/betstrike" >> $GITHUB_ENV
+          echo "APP_DIR=/home/${{ secrets.USER }}/apps/betstrike" >> "$GITHUB_ENV"
 
       - name: Ensure remote directory exists
         shell: bash
         run: |
-          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "mkdir -p $APP_DIR"
+          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "mkdir -p '$APP_DIR'"
 
       - name: Sync project to server
         shell: bash
@@ -46,18 +46,18 @@ jobs:
       - name: Create remote .env
         shell: bash
         run: |
-          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "cat > $APP_DIR/.env <<EOF
-      SA_PASSWORD=${{ secrets.SA_PASSWORD }}
-      RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}
-      RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
-      GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
-      GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-      EOF"
+          ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "
+            echo 'SA_PASSWORD=${{ secrets.SA_PASSWORD }}' > '$APP_DIR/.env' &&
+            echo 'RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}' >> '$APP_DIR/.env' &&
+            echo 'RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}' >> '$APP_DIR/.env' &&
+            echo 'GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}' >> '$APP_DIR/.env' &&
+            echo 'GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}' >> '$APP_DIR/.env'
+          "
 
       - name: Deploy on server
         shell: bash
         run: |
           ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "
-            cd $APP_DIR &&
+            cd '$APP_DIR' &&
             docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
           "
