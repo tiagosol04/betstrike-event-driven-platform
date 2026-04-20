@@ -14,16 +14,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Write .env
+      - name: Create .env file
         run: |
-          cat > .env <<EOF
-SA_PASSWORD=${{ secrets.SA_PASSWORD }}
-RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}
-RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
-GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
-GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-EOF
+          echo "SA_PASSWORD=${{ secrets.SA_PASSWORD }}" > .env
+          echo "RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}" >> .env
+          echo "RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}" >> .env
+          echo "GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}" >> .env
+          echo "GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}" >> .env
 
-      - name: Deploy
+      - name: Deploy containers
         run: |
-          docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
+          docker-compose \
+            --env-file .env \
+            -f docker-compose.yml \
+            -f docker-compose.server.yml \
+            up -d --build
