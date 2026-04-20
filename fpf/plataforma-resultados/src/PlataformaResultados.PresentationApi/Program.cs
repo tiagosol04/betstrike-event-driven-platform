@@ -1,3 +1,4 @@
+using Prometheus;
 using PlataformaResultados.Application.Configuration;
 using PlataformaResultados.Infrastructure.Configuration;
 using PlataformaResultados.Presentation.Middleware;
@@ -21,8 +22,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseHttpMetrics();
+
 app.UseHttpsRedirection();
 
 app.MapControllers();
+app.MapMetrics("/metrics");
 
 app.Run();

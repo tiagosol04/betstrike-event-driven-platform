@@ -1,3 +1,4 @@
+using Prometheus;
 using GestorApostas.Infrastructure.Extensions;
 using gestor_apostas.Middleware;
 
@@ -19,8 +20,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<ExceptionMiddleware>();
 
+app.UseHttpMetrics();
+
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.MapMetrics("/metrics");
 
 app.Run();

@@ -1,4 +1,5 @@
 using GestorApostas.Domain.Exceptions;
+using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Utilizadores;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,10 @@ namespace gestor_apostas.Controllers
             try
             {
                 var id = await _utilizadorService.CriarAsync(request.Nome, request.Email);
+
+                // Métrica de negócio
+                BetStrikeMetrics.UtilizadoresCriados.Inc();
+
                 return CreatedAtAction(nameof(ObterPorId), new { id },
                     new CriadoResponse(id, "Utilizador criado com sucesso. Saldo inicial: 50.00€"));
             }

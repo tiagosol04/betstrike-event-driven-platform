@@ -1,7 +1,7 @@
-using GestorApostas.Application.Services;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
+using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Jogos;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +40,10 @@ namespace gestor_apostas.Controllers
                 };
 
                 var id = await _jogoService.InserirJogoAsync(jogo);
+
+                // Métrica de negócio
+                BetStrikeMetrics.JogosInseridos.Inc();
+
                 return CreatedAtAction(nameof(ObterPorCodigo), new { codigoJogo = request.CodigoJogo },
                     new CriadoResponse(id, $"Jogo '{request.CodigoJogo}' criado com sucesso."));
             }
@@ -59,6 +63,10 @@ namespace gestor_apostas.Controllers
             {
                 var novoEstado = (EstadoJogo)request.Estado;
                 await _jogoService.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, request.GolosCasa, request.GolosFora);
+
+                // Métrica de negócio
+                BetStrikeMetrics.JogosAtualizados.WithLabels(novoEstado.ToString()).Inc();
+
                 return Ok(new { Mensagem = $"Jogo '{codigoJogo}' atualizado com sucesso." });
             }
             catch (NotFoundException ex) { return NotFound(new ErrorResponse(404, ex.Message)); }
@@ -133,6 +141,10 @@ namespace gestor_apostas.Controllers
             try
             {
                 await _jogoService.RemoverAsync(codigoJogo);
+
+                // Métrica de negócio
+                BetStrikeMetrics.JogosRemovidos.Inc();
+
                 return Ok(new { Mensagem = $"Jogo '{codigoJogo}' removido com sucesso." });
             }
             catch (NotFoundException ex) { return NotFound(new ErrorResponse(404, ex.Message)); }

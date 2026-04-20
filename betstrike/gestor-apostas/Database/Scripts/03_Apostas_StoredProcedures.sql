@@ -443,13 +443,20 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT 
-        a.Id, a.JogoId, a.UtilizadorId, a.TipoAposta,
-        a.ValorApostado, a.OddMomento, a.EstadoAposta, a.DataHora
+        a.Id,
+        a.JogoId,
+        j.CodigoJogo,
+        a.UtilizadorId,
+        a.TipoAposta,
+        a.ValorApostado,
+        a.OddMomento,
+        a.EstadoAposta,
+        a.DataHora
     FROM Aposta a
+    INNER JOIN Jogo j ON a.JogoId = j.Id
     WHERE a.Id = @ApostaId;
 END;
 GO
-
 -- ============================================================
 -- SP: sp_ConsultarApostas
 -- Lista apostas com filtros opcionais.
@@ -465,8 +472,15 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT 
-        a.Id, a.JogoId, a.UtilizadorId, a.TipoAposta,
-        a.ValorApostado, a.OddMomento, a.EstadoAposta, a.DataHora
+        a.Id,
+        a.JogoId,
+        j.CodigoJogo,
+        a.UtilizadorId,
+        a.TipoAposta,
+        a.ValorApostado,
+        a.OddMomento,
+        a.EstadoAposta,
+        a.DataHora
     FROM Aposta a
     INNER JOIN Jogo j ON a.JogoId = j.Id
     WHERE (@UtilizadorId IS NULL OR a.UtilizadorId = @UtilizadorId)
@@ -696,4 +710,4 @@ END;
 GO
 
 PRINT '=== BD Apostas: Stored Procedures criadas com sucesso ===';
-GO
+GO  
