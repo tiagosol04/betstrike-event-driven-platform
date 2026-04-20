@@ -47,12 +47,12 @@ jobs:
         shell: bash
         run: |
           ssh "${{ secrets.USER }}@${{ secrets.HOST }}" "cat > $APP_DIR/.env <<EOF
-SA_PASSWORD=${{ secrets.SA_PASSWORD }}
-RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}
-RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
-GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
-GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-EOF"
+        SA_PASSWORD=${{ secrets.SA_PASSWORD }}
+        RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}
+        RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}
+        GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}
+        GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        EOF"
 
       - name: Deploy on server
         shell: bash
