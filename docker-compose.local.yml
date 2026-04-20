@@ -1,0 +1,12 @@
+services:
+  gestor-apostas-api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+  plataforma-resultados-api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+  gerador-dados-futebol:
+    environment:
+      DOTNET_ENVIRONMENT: Development
