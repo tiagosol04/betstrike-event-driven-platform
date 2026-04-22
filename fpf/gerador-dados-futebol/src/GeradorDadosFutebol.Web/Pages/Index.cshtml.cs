@@ -50,20 +50,29 @@ public class IndexModel : PageModel
         Mensagem = $"Jornada {NumeroJornada} de {Ano} gerada com sucesso.";
     }
 
-    public async Task OnPostPublicarAsync()
+    public async Task<IActionResult> OnPostPublicarAsync()
     {
         if (_contexto.Jornada is null)
         {
-            Mensagem = "Nenhuma jornada gerada.";
-            return;
+            TempData["Mensagem"] = "Nenhuma jornada gerada.";
+            return RedirectToPage();
         }
 
-        await _publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
-        _contexto.MarcarComoPublicada();
-        Mensagem = "Jornada publicada com sucesso.";
+        try
+        {
+            await _publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
+            _contexto.MarcarComoPublicada();
+            TempData["Mensagem"] = "Jornada publicada com sucesso.";
+        }
+        catch (Exception ex)
+        {
+            TempData["Mensagem"] = $"Erro ao publicar jornada: {ex.Message}";
+        }
+
+        return RedirectToPage();
     }
 
-    public IActionResult OnPostSimular()
+    public async Task<IActionResult> OnPostSimularAsync()
     {
         if (_contexto.Jornada is null || _contexto.Estado != EstadoJornada.Publicada)
         {
@@ -71,19 +80,17 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
-        _ = Task.Run(async () =>
+        try
         {
-            try
-            {
-                await _simulateService.SimularJornadaAsync(_contexto.Jornada, CancellationToken.None);
-                _contexto.MarcarComoSimulada();
-            }
-            catch
-            {
-            }
-        });
+            await _simulateService.SimularJornadaAsync(_contexto.Jornada, CancellationToken.None);
+            _contexto.MarcarComoSimulada();
+            TempData["Mensagem"] = "Simulação concluída com sucesso.";
+        }
+        catch (Exception ex)
+        {
+            TempData["Mensagem"] = $"Erro ao simular jornada: {ex.Message}";
+        }
 
-        TempData["Mensagem"] = "Simulação iniciada.";
         return RedirectToPage();
     }
 

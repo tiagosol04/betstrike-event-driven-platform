@@ -19,14 +19,28 @@ namespace GeradorDadosFutebol.Infrastructure.Client
         }
 
         public async Task CriarJogoAsync(
-            CreateGameRequestDto request, 
+            CreateGameRequestDto request,
             CancellationToken cancellationToken)
         {
+            var response = await httpClient.PostAsJsonAsync("api/jogos", request, cancellationToken);
 
-            var response = await httpClient
-                .PostAsJsonAsync("api/jogos", request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
-            response.EnsureSuccessStatusCode();
+                logger.LogError(
+                    "Erro ao criar jogo. Status={Status}. Codigo={Codigo}. Casa={Casa}. Fora={Fora}. Data={Data}. Hora={Hora}. Body={Body}",
+                    (int)response.StatusCode,
+                    request.Codigo,
+                    request.EquipaCasa,
+                    request.EquipaFora,
+                    request.Data,
+                    request.HoraInicio,
+                    body);
+
+                throw new HttpRequestException(
+                    $"Erro ao criar jogo {request.Codigo}: {(int)response.StatusCode} {response.ReasonPhrase}. Body: {body}");
+            }
         }
 
         public async Task AtualizarJogoAsync(

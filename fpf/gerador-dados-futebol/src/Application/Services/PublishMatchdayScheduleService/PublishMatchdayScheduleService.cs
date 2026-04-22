@@ -19,6 +19,18 @@ namespace GeradorDadosFutebol.Application.Services.PublishMatchdayScheduleServic
 
         public async Task PublicarJornadaAsync(Jornada jornada, CancellationToken cancellationToken)
         {
+            var codigosDuplicados = jornada.Jogos
+                .GroupBy(j => j.Codigo)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+
+            if (codigosDuplicados.Any())
+            {
+                throw new InvalidOperationException(
+                    $"Existem códigos duplicados na jornada: {string.Join(", ", codigosDuplicados)}");
+            }
+
             foreach (var jogo in jornada.Jogos)
             {
                 var request = new CreateGameRequestDto

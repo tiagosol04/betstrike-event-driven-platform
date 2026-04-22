@@ -78,16 +78,26 @@
                         </p>
                     </div>
 
-                    <form method="post">
+                    <form method="post" autocomplete="off">
                         <div class="row g-4">
                             <div class="col-md-4">
                                 <label asp-for="Ano" class="form-label fw-semibold text-dark">Ano</label>
-                                <input asp-for="Ano" class="form-control form-control-lg rounded-3 shadow-sm" />
+                                <input asp-for="Ano"
+                                       type="number"
+                                       min="2000"
+                                       max="2100"
+                                       placeholder="XXXX"
+                                       class="form-control form-control-lg rounded-3 shadow-sm" />
                             </div>
 
                             <div class="col-md-4">
                                 <label asp-for="NumeroJornada" class="form-label fw-semibold text-dark">Jornada</label>
-                                <input asp-for="NumeroJornada" class="form-control form-control-lg rounded-3 shadow-sm" />
+                                <input asp-for="NumeroJornada"
+                                       type="number"
+                                       min="1"
+                                       max="34"
+                                       placeholder="XX"
+                                       class="form-control form-control-lg rounded-3 shadow-sm" />
                             </div>
                         </div>
 
@@ -137,7 +147,6 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th class="px-4 py-3">Código</th>
-                                        <th class="py-3">Data</th>
                                         <th class="py-3">Hora</th>
                                         <th class="py-3">Minuto</th>
                                         <th class="py-3">Jogo</th>
@@ -157,7 +166,6 @@
 
                                         <tr>
                                             <td class="px-4 fw-semibold">@jogo.Codigo</td>
-                                            <td>@jogo.Data</td>
                                             <td>@jogo.HoraInicio</td>
                                             <td>
                                                 @if (jogo.Estado.ToString() == "Agendado")
@@ -204,8 +212,8 @@
 
 <script>
     const deveAtualizar = @(Model.Contexto.Jornada is not null &&
-                Model.Contexto.Jornada.Jogos.Any(j => j.Estado.ToString() != "Finalizado")
-                ? "true" : "false");
+                                Model.Contexto.Jornada.Jogos.Any(j => j.Estado.ToString() != "Finalizado")
+                                ? "true" : "false");
 
     if (deveAtualizar) {
         setTimeout(function () {
