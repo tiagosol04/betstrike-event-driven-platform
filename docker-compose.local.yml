@@ -1,4 +1,4 @@
-services:
+﻿services:
   gestor-apostas-api:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
@@ -7,6 +7,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
 
-  gerador-dados-futebol:
+  gerador-dados-futebol-web:
     environment:
       DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      BetStrikeApi__BaseUrl: http://gestor-apostas-api:8080/
