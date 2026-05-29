@@ -1,223 +1,727 @@
-﻿@page
+@page
+@using GeradorDadosFutebol.Domain.Enums
+@using GeradorDadosFutebol.Domain.Entities
 @model GeradorDadosFutebol.Web.Pages.IndexModel
 @{
-    ViewData["Title"] = "Gerador de Dados de Futebol";
+    ViewData["Title"] = "Painel de Controlo";
+
+    // ── Estado geral ──────────────────────────────────────────
+    var temJogada        = Model.Contexto.Jornada is not null;
+    var temJogosEmCurso  = temJogada && Model.Contexto.Jornada!.Jogos.Any(j => j.Estado.ToString() == "EmCurso");
+    var todosFinalizados = temJogada && Model.Contexto.Jornada!.Jogos.Any()
+                          && Model.Contexto.Jornada!.Jogos.All(j => j.Estado.ToString() == "Finalizado");
+    var podePublicar     = temJogada && Model.Contexto.Estado == EstadoJornada.Gerada;
+    var podeSimular      = temJogada && Model.Contexto.Estado == EstadoJornada.Publicada && !temJogosEmCurso;
+
+    // ── Alerta ───────────────────────────────────────────────
+    var alertClass = Model.MensagemTipo switch
+    {
+        "success" => "bs-alert-success",
+        "error"   => "bs-alert-error",
+        _         => "bs-alert-info"
+    };
+    var alertIcon = Model.MensagemTipo switch
+    {
+        "success" => "✓",
+        "error"   => "✕",
+        _         => "ℹ"
+    };
+
+    // ── Tooltips dos botões ───────────────────────────────────
+    var titlePublicar = podePublicar
+        ? "Publicar o calendário na Plataforma de Resultados."
+        : temJogosEmCurso ? "Simulação em curso."
+        : "Gere primeiro uma jornada para poder publicar.";
+    var titleSimular = podeSimular
+        ? "Iniciar a simulação live (demora ~90 segundos)."
+        : temJogosEmCurso ? "Simulação já em curso."
+        : "O calendário tem de estar publicado antes de simular.";
+
+    // ── Stepper ───────────────────────────────────────────────
+    var sfGerada    = temJogada && Model.Contexto.Estado >= EstadoJornada.Gerada;
+    var sfPublicada = temJogada && Model.Contexto.Estado >= EstadoJornada.Publicada;
+    var sfSimulada  = temJogada && Model.Contexto.Estado >= EstadoJornada.Simulada;
+    var sfPasso2    = sfPublicada ? "bs-wf-done" : (sfGerada && !sfPublicada ? "bs-wf-next" : "");
+    var sfPasso3    = sfSimulada      ? "bs-wf-done"
+                    : temJogosEmCurso ? "bs-wf-live"
+                    : (sfPublicada && !sfSimulada ? "bs-wf-next" : "");
+    var sfPasso3Label = sfSimulada ? "Simulada" : temJogosEmCurso ? "Em Direto" : "Simular";
+
+    // ── Filtros de jogos ──────────────────────────────────────
+    var jogosVivos       = Model.Contexto.Jornada?.Jogos.Where(j => j.Estado.ToString() == "EmCurso").ToList()    ?? new List<Jogo>();
+    var jogosAgendados   = Model.Contexto.Jornada?.Jogos.Where(j => j.Estado.ToString() == "Agendado").ToList()   ?? new List<Jogo>();
+    var jogosFinalizados = Model.Contexto.Jornada?.Jogos.Where(j => j.Estado.ToString() == "Finalizado").ToList() ?? new List<Jogo>();
+    var totalJogos       = Model.Contexto.Jornada?.Jogos.Count ?? 0;
+    var totalGolos       = Model.Contexto.Jornada?.Jogos.Sum(j => j.GolosCasa + j.GolosFora) ?? 0;
+
+    // ── Estado visual (apresentação — sem alterar enum) ───────
+    var estadoDisplay = temJogosEmCurso ? "Em Direto"
+        : Model.Contexto.Estado switch
+        {
+            EstadoJornada.Gerada    => "Gerada",
+            EstadoJornada.Publicada => "Publicada",
+            EstadoJornada.Simulada  => "Simulada",
+            _                       => "—"
+        };
+    var estadoDisplayClass = temJogosEmCurso ? "fs-sidebar-estado-live"
+        : Model.Contexto.Estado switch
+        {
+            EstadoJornada.Gerada    => "fs-sidebar-estado-gerada",
+            EstadoJornada.Publicada => "fs-sidebar-estado-publicada",
+            EstadoJornada.Simulada  => "fs-sidebar-estado-simulada",
+            _                       => ""
+        };
+
+    var minutoPercent = Model.Contexto.MinutoAtual.HasValue
+        ? Math.Min(100, (int)(Model.Contexto.MinutoAtual.Value / 90.0 * 100))
+        : 0;
+
+    // ── Próxima ação ──────────────────────────────────────────
+    var proximaAcao = !temJogada                                                    ? "Gerar jornada"
+        : temJogosEmCurso                                                           ? "Acompanhar resultados"
+        : (todosFinalizados || Model.Contexto.Estado == EstadoJornada.Simulada)     ? "Demo concluída"
+        : Model.Contexto.Estado == EstadoJornada.Publicada                          ? "Iniciar simulação live"
+        : "Publicar calendário";
+
+    // ── Estatísticas (calculadas no topo para reutilização) ───
+    var mediaGolos = jogosFinalizados.Count > 0
+        ? Math.Round((double)totalGolos / jogosFinalizados.Count, 1) : 0.0;
+    var vitCasa = jogosFinalizados.Count(j => j.GolosCasa > j.GolosFora);
+    var empates  = jogosFinalizados.Count(j => j.GolosCasa == j.GolosFora);
+    var vitFora  = jogosFinalizados.Count(j => j.GolosFora > j.GolosCasa);
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-xxl-11">
+@* ─── CONTEÚDO PRINCIPAL ──────────────────────────────────── *@
+<div class="row justify-content-center">
+<div class="col-12 col-xxl-11">
 
-            <div class="mb-4">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                    <div>
-                        <h1 class="fw-bold mb-1">Gerador de Dados de Futebol</h1>
-                        <p class="text-muted mb-0">
-                            Gere, publique e simule jornadas de forma simples e organizada.
-                        </p>
-                    </div>
-                </div>
+    @* ── Cabeçalho ──────────────────────────────────────── *@
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <p class="bs-kicker mb-1">FPF &middot; Plataforma de Resultados</p>
+            <h1 class="bs-page-title mb-1">Gerador de Dados de Futebol</h1>
+            <p class="bs-page-sub mb-0">Gere, publique e simule jornadas ao estilo de uma plataforma de resultados profissional.</p>
+        </div>
+        @if (temJogosEmCurso)
+        {
+            <div class="bs-live-strip">
+                <span class="bs-live-dot"></span>
+                @jogosVivos.Count jogo@(jogosVivos.Count == 1 ? "" : "s") em direto
             </div>
+        }
+    </div>
 
-            @if (!string.IsNullOrWhiteSpace(Model.Mensagem))
-            {
-                <div class="alert alert-info border-0 shadow-sm rounded-4 d-flex align-items-center mb-4" role="alert">
-                    <div class="me-3 fs-4">ℹ️</div>
-                    <div class="fw-semibold">@Model.Mensagem</div>
-                </div>
-            }
+    @* ── Alerta de feedback ──────────────────────────────── *@
+    @if (!string.IsNullOrWhiteSpace(Model.Mensagem))
+    {
+        <div class="bs-alert @alertClass mb-4" role="alert">
+            <span class="bs-alert-icon">@alertIcon</span>
+            <span class="fw-semibold">@Model.Mensagem</span>
+        </div>
+    }
 
-            <div class="row g-4 mb-4">
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="text-uppercase text-muted small fw-semibold mb-2">Jornada Atual</div>
-                            <div class="fs-3 fw-bold text-dark">
-                                @(Model.Contexto.Jornada?.Numero.ToString() ?? "—")
-                            </div>
-                            <div class="text-muted mt-2">
-                                Número da jornada atualmente carregada no sistema.
-                            </div>
+    @* ── Operações (compactas) ───────────────────────────── *@
+    <div class="bs-card mb-4">
+        <div class="bs-ops-header">
+            <span class="bs-section-title">Operações</span>
+            <span class="bs-ops-hint">Usa uma jornada nova para evitar duplicados.</span>
+        </div>
+        <div class="bs-ops-body">
+            <form method="post" autocomplete="off">
+                <div class="bs-ops-row">
+                    <div class="bs-ops-inputs">
+                        <div class="bs-ops-field">
+                            <label asp-for="Ano" class="bs-ops-label">Ano</label>
+                            <input asp-for="Ano" type="number" min="2000" max="2100" placeholder="XXXX"
+                                   class="form-control form-control-sm bs-ops-input" />
+                        </div>
+                        <div class="bs-ops-field">
+                            <label asp-for="NumeroJornada" class="bs-ops-label">Jornada</label>
+                            <input asp-for="NumeroJornada" type="number" min="1" max="34" placeholder="XX"
+                                   class="form-control form-control-sm bs-ops-input" />
                         </div>
                     </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="text-uppercase text-muted small fw-semibold mb-2">Ano</div>
-                            <div class="fs-3 fw-bold text-dark">@Model.Ano</div>
-                            <div class="text-muted mt-2">
-                                Época/ano em processamento.
-                            </div>
-                        </div>
+                    <div class="bs-ops-btns">
+                        <button asp-page-handler="Gerar" type="submit"
+                                class="btn btn-bs-gold btn-sm px-3"
+                                disabled="@temJogosEmCurso"
+                                title="@(temJogosEmCurso ? "Simulação em curso." : "Gerar uma nova jornada.")">
+                            Gerar Jornada
+                        </button>
+                        <button asp-page-handler="Publicar" type="submit"
+                                class="btn btn-bs-outline btn-sm px-3"
+                                disabled="@(!podePublicar || temJogosEmCurso)"
+                                title="@titlePublicar">
+                            Publicar Calendário
+                        </button>
+                        <button asp-page-handler="Simular" type="submit"
+                                class="btn btn-bs-green btn-sm px-3"
+                                disabled="@(!podeSimular)"
+                                title="@titleSimular"
+                                id="btnSimular">
+                            @(temJogosEmCurso ? "⏳ A simular..." : "Iniciar Simulação Live")
+                        </button>
+                        <button asp-page-handler="PrepararDemo" type="submit"
+                                class="btn btn-bs-dark btn-sm px-3"
+                                title="Gera e publica a jornada de uma só vez.">
+                            &#9889; Demo
+                        </button>
                     </div>
                 </div>
-
-                <div class="col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <div class="text-uppercase text-muted small fw-semibold mb-2">Total de Jogos</div>
-                            <div class="fs-3 fw-bold text-dark">
-                                @(Model.Contexto.Jornada?.Jogos?.Count ?? 0)
-                            </div>
-                            <div class="text-muted mt-2">
-                                Jogos disponíveis na jornada atual.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4 p-lg-5">
-                    <div class="mb-4">
-                        <h4 class="fw-bold mb-1">Operações</h4>
-                        <p class="text-muted mb-0">
-                            Escolhe os parâmetros e executa a ação pretendida.
-                        </p>
-                    </div>
-
-                    <form method="post" autocomplete="off">
-                        <div class="row g-4">
-                            <div class="col-md-4">
-                                <label asp-for="Ano" class="form-label fw-semibold text-dark">Ano</label>
-                                <input asp-for="Ano"
-                                       type="number"
-                                       min="2000"
-                                       max="2100"
-                                       placeholder="XXXX"
-                                       class="form-control form-control-lg rounded-3 shadow-sm" />
-                            </div>
-
-                            <div class="col-md-4">
-                                <label asp-for="NumeroJornada" class="form-label fw-semibold text-dark">Jornada</label>
-                                <input asp-for="NumeroJornada"
-                                       type="number"
-                                       min="1"
-                                       max="34"
-                                       placeholder="XX"
-                                       class="form-control form-control-lg rounded-3 shadow-sm" />
-                            </div>
-                        </div>
-
-                        <hr class="my-4" />
-
-                        <div class="d-flex flex-wrap gap-3">
-                            <button asp-page-handler="Gerar" type="submit" class="btn btn-primary btn-lg px-4 rounded-3 shadow-sm">
-                                Gerar Jornada
-                            </button>
-
-                            <button asp-page-handler="Publicar" type="submit" class="btn btn-outline-warning btn-lg px-4 rounded-3 shadow-sm">
-                                Publicar
-                            </button>
-
-                            <button asp-page-handler="Simular" type="submit" class="btn btn-outline-success btn-lg px-4 rounded-3 shadow-sm">
-                                Simular
-                            </button>
-
-                            <button asp-page-handler="FluxoCompleto" type="submit" class="btn btn-dark btn-lg px-4 rounded-3 shadow-sm">
-                                Fluxo Completo
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            @if (Model.Contexto.Jornada is not null)
-            {
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                    <div class="card-header bg-white border-0 p-4">
-                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-                            <div>
-                                <h4 class="fw-bold mb-1">Jogos da Jornada</h4>
-                                <p class="text-muted mb-0">
-                                    Lista completa dos jogos da jornada @Model.Contexto.Jornada.Numero.
-                                </p>
-                            </div>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
-                                @(Model.Contexto.Jornada.Jogos?.Count ?? 0) jogos
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="px-4 py-3">Código</th>
-                                        <th class="py-3">Hora</th>
-                                        <th class="py-3">Minuto</th>
-                                        <th class="py-3">Jogo</th>
-                                        <th class="py-3 pe-4">Estado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var jogo in Model.Contexto.Jornada.Jogos)
-                                    {
-                                        var badgeClass = jogo.Estado.ToString() switch
-                                        {
-                                            "Agendado" => "bg-secondary-subtle text-dark",
-                                            "EmCurso" => "bg-success-subtle text-success",
-                                            "Finalizado" => "bg-danger-subtle text-danger",
-                                            _ => "bg-light text-dark"
-                                        };
-
-                                        <tr>
-                                            <td class="px-4 fw-semibold">@jogo.Codigo</td>
-                                            <td>@jogo.HoraInicio</td>
-                                            <td>
-                                                @if (jogo.Estado.ToString() == "Agendado")
-                                                {
-                                                    <span class="text-muted">—</span>
-                                                }
-                                                else if (jogo.Estado.ToString() == "Finalizado")
-                                                {
-                                                    <span class="fw-semibold">FT</span>
-                                                }
-                                                else if (Model.Contexto.MinutoAtual is not null)
-                                                {
-                                                    <span class="fw-semibold">@($"{Model.Contexto.MinutoAtual}'")</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-muted">—</span>
-                                                }
-                                            </td>
-                                            <td>
-                                                <div class="fw-semibold text-dark">
-                                                    @jogo.EquipaCasa.Nome
-                                                    <span class="mx-2 fw-bold">@jogo.GolosCasa - @jogo.GolosFora</span>
-                                                    @jogo.EquipaFora.Nome
-                                                </div>
-                                            </td>
-                                            <td class="pe-4">
-                                                <span class="badge rounded-pill px-3 py-2 @badgeClass">
-                                                    @jogo.Estado
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            }
-
+            </form>
         </div>
     </div>
-</div>
 
+    @* ── Stepper de fluxo ─────────────────────────────────── *@
+    @if (temJogada)
+    {
+        <div class="bs-stepper mb-4">
+            <div class="bs-wf-step @(sfGerada ? "bs-wf-done" : "")">
+                <div class="bs-wf-circle">@(sfGerada ? "✓" : "1")</div>
+                <div class="bs-wf-label">Gerada</div>
+            </div>
+            <div class="bs-wf-connector @(sfPublicada ? "bs-wf-connector-done" : "")"></div>
+            <div class="bs-wf-step @sfPasso2">
+                <div class="bs-wf-circle">@(sfPublicada ? "✓" : "2")</div>
+                <div class="bs-wf-label">Publicada</div>
+            </div>
+            <div class="bs-wf-connector @(sfSimulada ? "bs-wf-connector-done" : temJogosEmCurso ? "bs-wf-connector-live" : "")"></div>
+            <div class="bs-wf-step @sfPasso3">
+                <div class="bs-wf-circle">@(sfSimulada ? "✓" : temJogosEmCurso ? "▶" : "3")</div>
+                <div class="bs-wf-label">@sfPasso3Label</div>
+            </div>
+        </div>
+    }
+
+    @* ── Conteúdo principal: 3 colunas ───────────────────── *@
+    @if (temJogada)
+    {
+        <div class="row g-3">
+
+            @* ── Sidebar esquerda ────────────────────────── *@
+            <div class="d-none d-lg-block col-lg-2">
+                <div class="fs-sidebar-card">
+                    <div class="fs-sidebar-badge">⚽</div>
+                    <div class="fs-sidebar-league">
+                        <span class="fs-sidebar-flag">🇵🇹</span>
+                        <div>
+                            <div class="fs-sidebar-country">Portugal</div>
+                            <div class="fs-sidebar-comp">Liga Portugal</div>
+                        </div>
+                    </div>
+                    <div class="fs-sidebar-divider"></div>
+                    <div class="fs-sidebar-row">
+                        <span class="fs-sidebar-label">Jornada</span>
+                        <span class="fs-sidebar-value">@Model.Contexto.Jornada!.Numero / 34</span>
+                    </div>
+                    <div class="fs-sidebar-row">
+                        <span class="fs-sidebar-label">Época</span>
+                        <span class="fs-sidebar-value">@Model.Ano/@(Model.Ano + 1)</span>
+                    </div>
+                    <div class="fs-sidebar-row">
+                        <span class="fs-sidebar-label">Jogos</span>
+                        <span class="fs-sidebar-value">@totalJogos</span>
+                    </div>
+                    @if (temJogosEmCurso && Model.Contexto.MinutoAtual is not null)
+                    {
+                        <div class="fs-sidebar-row">
+                            <span class="fs-sidebar-label">Minuto</span>
+                            <span class="fs-sidebar-value" style="color:#22c55e;">@Model.Contexto.MinutoAtual'</span>
+                        </div>
+                        <div style="margin:0.35rem 0 0.5rem; background:#1a2236; border-radius:3px; height:3px; overflow:hidden;">
+                            <div style="height:100%; width:@(minutoPercent)%; background:linear-gradient(90deg,#22c55e,#16a34a);"></div>
+                        </div>
+                    }
+                    <div class="fs-sidebar-divider"></div>
+                    <div class="fs-sidebar-estado @estadoDisplayClass">@estadoDisplay</div>
+
+                    <div class="fs-sidebar-divider"></div>
+
+                    <div class="fs-nav-section-label">Favoritos</div>
+                    <div class="fs-nav-item fs-nav-item-active">
+                        <span class="fs-nav-icon">⭐</span>
+                        <span>Liga Portugal</span>
+                    </div>
+
+                    <div class="fs-nav-section-label">Competições</div>
+                    <div class="fs-nav-group-label">🇵🇹 Portugal</div>
+                    <div class="fs-nav-item fs-nav-item-active">
+                        <span class="fs-nav-dot"></span>
+                        <span>Liga Portugal</span>
+                    </div>
+                    <div class="fs-nav-group-label">🌍 Europa</div>
+                    <div class="fs-nav-item">
+                        <span class="fs-nav-dot"></span>
+                        <span>Liga dos Campeões</span>
+                    </div>
+                    <div class="fs-nav-item">
+                        <span class="fs-nav-dot"></span>
+                        <span>Liga Europa</span>
+                    </div>
+                    <div class="fs-nav-item">
+                        <span class="fs-nav-dot"></span>
+                        <span>Taça Nacional</span>
+                    </div>
+                </div>
+            </div>
+
+            @* ── Centro: scoreboard ───────────────────────── *@
+            <div class="col-12 col-lg-7">
+
+                @* Barra de filtros estilo Flashscore *@
+                <div class="fs-filter-bar mb-2">
+                    <span class="fs-filter-sport">⚽ Futebol</span>
+                    <span class="fs-filter-sep"></span>
+                    <button type="button" class="fs-filter-btn active">
+                        Todos <span class="fs-filter-count">@totalJogos</span>
+                    </button>
+                    <button type="button" class="fs-filter-btn @(temJogosEmCurso ? "fs-filter-btn-live" : "")">
+                        Ao Vivo <span class="fs-filter-count @(jogosVivos.Count > 0 ? "live" : "")">@jogosVivos.Count</span>
+                    </button>
+                    <button type="button" class="fs-filter-btn">
+                        Próximos <span class="fs-filter-count">@jogosAgendados.Count</span>
+                    </button>
+                    <button type="button" class="fs-filter-btn">
+                        Finalizados <span class="fs-filter-count">@jogosFinalizados.Count</span>
+                    </button>
+                    <span class="fs-filter-sep"></span>
+                    <span class="fs-filter-jornada">J@(Model.Contexto.Jornada!.Numero)</span>
+                </div>
+
+                <div class="fs-scoreboard" style="--min-pct: @(minutoPercent)%">
+
+                    @if (temJogosEmCurso)
+                    {
+                        <div class="fs-live-ticker">
+                            <span class="fs-live-ticker-dot"></span>
+                            <span>@jogosVivos.Count jogo@(jogosVivos.Count == 1 ? "" : "s") em direto</span>
+                            @if (Model.Contexto.MinutoAtual is not null)
+                            {
+                                <span class="fs-live-ticker-time">@Model.Contexto.MinutoAtual'</span>
+                            }
+                        </div>
+                        <div class="fs-sim-progress">
+                            <div class="fs-sim-progress-fill" style="width:@(minutoPercent)%"></div>
+                        </div>
+                        <div class="fs-refresh-notice">
+                            <span class="fs-refresh-dot"></span>
+                            <span>A atualizar automaticamente</span>
+                        </div>
+                    }
+
+                    @* Cabeçalho da liga *@
+                    <div class="fs-league-header">
+                        <span class="fs-league-flag">🇵🇹</span>
+                        <div class="fs-league-info">
+                            <span class="fs-league-country">PORTUGAL</span>
+                            <span class="fs-league-name">Primeira Liga</span>
+                        </div>
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            @if (temJogosEmCurso)
+                            {
+                                <span class="fs-live-label">
+                                    <span class="fs-red-dot"></span>
+                                    EM DIRETO
+                                </span>
+                            }
+                            <span class="fs-jornada-tag">J@(Model.Contexto.Jornada!.Numero)</span>
+                            <span class="fs-estado-mini @estadoDisplayClass">@estadoDisplay</span>
+                        </div>
+                    </div>
+
+                    @* ─── AO VIVO ─────────────────────────── *@
+                    <div class="fs-section-header fs-section-header-live">
+                        <span class="fs-red-dot"></span>
+                        <span>Ao Vivo</span>
+                        <span class="fs-section-count">@jogosVivos.Count</span>
+                    </div>
+                    @if (!jogosVivos.Any())
+                    {
+                        <div class="fs-empty-state">Nenhum jogo em direto neste momento.</div>
+                    }
+                    else
+                    {
+                        @foreach (var jogo in jogosVivos)
+                        {
+                            var casaColor = GetTeamColorClass(jogo.EquipaCasa.Nome);
+                            var foraColor = GetTeamColorClass(jogo.EquipaFora.Nome);
+                            var casaVence = jogo.GolosCasa > jogo.GolosFora;
+                            var foraVence = jogo.GolosFora > jogo.GolosCasa;
+                            <div class="fs-match-row fs-row-live">
+                                <div class="fs-col-time">
+                                    <span class="fs-live-min">@(Model.Contexto.MinutoAtual is not null ? $"{Model.Contexto.MinutoAtual}'" : "•")</span>
+                                    <span class="fs-live-dot-small"></span>
+                                </div>
+                                <div class="fs-col-home">
+                                    <span class="fs-team-name fs-team-live @(casaVence ? "fs-team-winner" : "")">@jogo.EquipaCasa.Nome</span>
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaCasa.Nome)" alt="@jogo.EquipaCasa.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @casaColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaCasa.Nome)</span>
+                                    </span>
+                                </div>
+                                <div class="fs-col-score">
+                                    <div class="fs-score-box fs-score-live">
+                                        <span class="fs-score-value @(casaVence ? "fs-score-leader" : "")">@jogo.GolosCasa</span>
+                                        <span class="fs-score-sep">-</span>
+                                        <span class="fs-score-value @(foraVence ? "fs-score-leader" : "")">@jogo.GolosFora</span>
+                                    </div>
+                                </div>
+                                <div class="fs-col-away">
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaFora.Nome)" alt="@jogo.EquipaFora.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @foraColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaFora.Nome)</span>
+                                    </span>
+                                    <span class="fs-team-name fs-team-live @(foraVence ? "fs-team-winner" : "")">@jogo.EquipaFora.Nome</span>
+                                </div>
+                                <div class="fs-col-status">
+                                    <span class="fs-badge fs-badge-live">LIVE</span>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    @* ─── PRÓXIMOS JOGOS ──────────────────── *@
+                    <div class="fs-section-header">
+                        <span>Próximos Jogos</span>
+                        <span class="fs-section-count">@jogosAgendados.Count</span>
+                    </div>
+                    @if (!jogosAgendados.Any())
+                    {
+                        <div class="fs-empty-state">Todos os jogos já foram iniciados.</div>
+                    }
+                    else
+                    {
+                        @foreach (var jogo in jogosAgendados)
+                        {
+                            var casaColor = GetTeamColorClass(jogo.EquipaCasa.Nome);
+                            var foraColor = GetTeamColorClass(jogo.EquipaFora.Nome);
+                            <div class="fs-match-row">
+                                <div class="fs-col-time">
+                                    <span class="fs-sched-time">@jogo.HoraInicio.ToString("HH:mm")</span>
+                                </div>
+                                <div class="fs-col-home">
+                                    <span class="fs-team-name">@jogo.EquipaCasa.Nome</span>
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaCasa.Nome)" alt="@jogo.EquipaCasa.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @casaColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaCasa.Nome)</span>
+                                    </span>
+                                </div>
+                                <div class="fs-col-score">
+                                    <div class="fs-score-vs">
+                                        <span class="fs-vs-text">vs</span>
+                                    </div>
+                                </div>
+                                <div class="fs-col-away">
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaFora.Nome)" alt="@jogo.EquipaFora.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @foraColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaFora.Nome)</span>
+                                    </span>
+                                    <span class="fs-team-name">@jogo.EquipaFora.Nome</span>
+                                </div>
+                                <div class="fs-col-status"></div>
+                            </div>
+                        }
+                    }
+
+                    @* ─── RESULTADOS FINALIZADOS ──────────── *@
+                    <div class="fs-section-header fs-section-header-ft">
+                        <span>Resultados Finalizados</span>
+                        <span class="fs-section-count">@jogosFinalizados.Count</span>
+                    </div>
+                    @if (!jogosFinalizados.Any())
+                    {
+                        <div class="fs-empty-state">Ainda não há resultados finalizados.</div>
+                    }
+                    else
+                    {
+                        @foreach (var jogo in jogosFinalizados)
+                        {
+                            var casaColor = GetTeamColorClass(jogo.EquipaCasa.Nome);
+                            var foraColor = GetTeamColorClass(jogo.EquipaFora.Nome);
+                            var casaVence = jogo.GolosCasa > jogo.GolosFora;
+                            var foraVence = jogo.GolosFora > jogo.GolosCasa;
+                            <div class="fs-match-row fs-row-ft">
+                                <div class="fs-col-time">
+                                    <span class="fs-ft-text">FT</span>
+                                </div>
+                                <div class="fs-col-home">
+                                    <span class="fs-team-name @(casaVence ? "fs-team-winner" : foraVence ? "fs-team-loser" : "")">@jogo.EquipaCasa.Nome</span>
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaCasa.Nome)" alt="@jogo.EquipaCasa.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @casaColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaCasa.Nome)</span>
+                                    </span>
+                                </div>
+                                <div class="fs-col-score">
+                                    <div class="fs-score-box fs-score-ft">
+                                        <span class="fs-score-value @(casaVence ? "fs-score-leader" : "")">@jogo.GolosCasa</span>
+                                        <span class="fs-score-sep">-</span>
+                                        <span class="fs-score-value @(foraVence ? "fs-score-leader" : "")">@jogo.GolosFora</span>
+                                    </div>
+                                </div>
+                                <div class="fs-col-away">
+                                    <span class="fs-club-logo-wrap">
+                                        <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaFora.Nome)" alt="@jogo.EquipaFora.Nome"
+                                             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                        <span class="fs-team-badge @foraColor fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaFora.Nome)</span>
+                                    </span>
+                                    <span class="fs-team-name @(foraVence ? "fs-team-winner" : casaVence ? "fs-team-loser" : "")">@jogo.EquipaFora.Nome</span>
+                                </div>
+                                <div class="fs-col-status">
+                                    <span class="fs-badge fs-badge-finished">FT</span>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                </div>
+            </div>
+
+            @* ── Sidebar direita: resumo ───────────────────── *@
+            <div class="d-none d-lg-block col-lg-3">
+                <div class="fs-summary-card">
+                    <div class="fs-summary-header d-flex align-items-center gap-2">
+                        <p class="fs-summary-title mb-0">Resumo da Jornada</p>
+                        @if (temJogosEmCurso)
+                        {
+                            <span class="ms-auto fs-badge fs-badge-live" style="font-size:0.55rem;">LIVE</span>
+                        }
+                    </div>
+                    <div class="fs-summary-body">
+                        <div class="fs-stats-label">Estado dos Jogos</div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Total de jogos</span>
+                            <span class="fs-summary-stat-value">@totalJogos</span>
+                        </div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Em direto</span>
+                            <span class="fs-summary-stat-value fs-summary-stat-live">@jogosVivos.Count</span>
+                        </div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Agendados</span>
+                            <span class="fs-summary-stat-value fs-summary-stat-sched">@jogosAgendados.Count</span>
+                        </div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Finalizados</span>
+                            <span class="fs-summary-stat-value">@jogosFinalizados.Count</span>
+                        </div>
+
+                        <div class="fs-stats-divider"></div>
+                        <div class="fs-stats-label">Estatísticas</div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Total de golos</span>
+                            <span class="fs-summary-stat-value">@totalGolos</span>
+                        </div>
+                        @if (jogosFinalizados.Any())
+                        {
+                            <div class="fs-summary-row">
+                                <span class="fs-summary-stat-label">Média de golos/jogo</span>
+                                <span class="fs-summary-stat-value">@mediaGolos</span>
+                            </div>
+                            <div class="fs-summary-row">
+                                <span class="fs-summary-stat-label">V. Casa / Emp / V. Fora</span>
+                                <span class="fs-summary-stat-value" style="font-size:0.78rem;">@vitCasa / @empates / @vitFora</span>
+                            </div>
+                        }
+
+                        <div class="fs-stats-divider"></div>
+                        <div class="fs-stats-label">Época</div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Jornada</span>
+                            <span class="fs-summary-stat-value">@Model.Contexto.Jornada!.Numero</span>
+                        </div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Temporada</span>
+                            <span class="fs-summary-stat-value">@Model.Ano/@(Model.Ano + 1)</span>
+                        </div>
+                        @if (temJogosEmCurso && Model.Contexto.MinutoAtual is not null)
+                        {
+                            <div class="fs-summary-row">
+                                <span class="fs-summary-stat-label">Minuto atual</span>
+                                <span class="fs-summary-stat-value fs-summary-stat-live">@Model.Contexto.MinutoAtual'</span>
+                            </div>
+                            <div style="padding:0.3rem 0 0.1rem;">
+                                <div style="width:100%; background:#1a2236; border-radius:3px; height:4px; overflow:hidden;">
+                                    <div style="height:100%; width:@(minutoPercent)%; background:linear-gradient(90deg,#22c55e,#16a34a); border-radius:3px;"></div>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="fs-stats-divider"></div>
+                        <div class="fs-stats-label">Info</div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Estado</span>
+                            <span class="fs-summary-stat-value" style="@(temJogosEmCurso ? "color:#22c55e;" : "")">@estadoDisplay</span>
+                        </div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Última atualização</span>
+                            <span class="fs-summary-stat-value" id="fs-last-update" style="font-size:0.72rem;">—</span>
+                        </div>
+
+                        <div class="fs-stats-divider"></div>
+                        <div class="fs-proxima-acao">
+                            <div class="fs-proxima-acao-label">Próxima ação</div>
+                            <div class="fs-proxima-acao-value">@proximaAcao</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* ── Resumo mobile ────────────────────────────── *@
+            <div class="d-block d-lg-none col-12">
+                <div class="fs-summary-card">
+                    <div class="fs-summary-header">
+                        <p class="fs-summary-title mb-0">Jornada @Model.Contexto.Jornada!.Numero &bull; @Model.Ano/@(Model.Ano + 1) &bull; @estadoDisplay</p>
+                    </div>
+                    <div class="fs-summary-body">
+                        <div class="row g-2 text-center py-1">
+                            <div class="col-3">
+                                <div class="fs-summary-stat-value">@totalJogos</div>
+                                <div class="fs-summary-stat-label">Jogos</div>
+                            </div>
+                            <div class="col-3">
+                                <div class="fs-summary-stat-value fs-summary-stat-live">@jogosVivos.Count</div>
+                                <div class="fs-summary-stat-label">Em direto</div>
+                            </div>
+                            <div class="col-3">
+                                <div class="fs-summary-stat-value">@jogosFinalizados.Count</div>
+                                <div class="fs-summary-stat-label">Finalizados</div>
+                            </div>
+                            <div class="col-3">
+                                <div class="fs-summary-stat-value">@totalGolos</div>
+                                <div class="fs-summary-stat-label">Golos</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>@* /row *@
+    }
+    else
+    {
+        @* ── Estado vazio (sem jornada) ───────────────── *@
+        <div class="fs-no-jornada" style="background:#111827; color:#4a5a78;">
+            <div class="fs-no-jornada-field" style="border-color:#232e45; background:#1a2236;"></div>
+            <div class="fs-no-jornada-title" style="color:#b8c3d9; margin-top:0.25rem;">Nenhuma jornada carregada</div>
+            <div class="fs-no-jornada-desc" style="color:#4a5a78; margin-top:0.4rem;">
+                Defina o ano e o número de jornada acima e clique em <strong style="color:#fbbf24;">Gerar Jornada</strong> para começar.
+            </div>
+            <div style="margin-top:1.5rem; display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+                <span style="font-size:0.65rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#232e45; background:#1a2236; border-radius:4px; padding:0.3rem 0.75rem;">🇵🇹 Liga Portugal</span>
+                <span style="font-size:0.65rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#232e45; background:#1a2236; border-radius:4px; padding:0.3rem 0.75rem;">18 Equipas</span>
+                <span style="font-size:0.65rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#232e45; background:#1a2236; border-radius:4px; padding:0.3rem 0.75rem;">34 Jornadas</span>
+            </div>
+        </div>
+    }
+
+</div>@* /col *@
+</div>@* /row principal *@
+
+@* ── Auto-reload durante simulação ───────────────────────── *@
 <script>
-    const deveAtualizar = @(Model.Contexto.Jornada is not null &&
-                                Model.Contexto.Jornada.Jogos.Any(j => j.Estado.ToString() != "Finalizado")
-                                ? "true" : "false");
+    (function () {
+        var el = document.getElementById('fs-last-update');
+        if (el) {
+            var d = new Date();
+            el.textContent = d.getHours().toString().padStart(2, '0') + ':' +
+                             d.getMinutes().toString().padStart(2, '0') + ':' +
+                             d.getSeconds().toString().padStart(2, '0');
+        }
+    })();
 
+    var deveAtualizar = @(temJogosEmCurso || (temJogada && Model.Contexto.Estado == EstadoJornada.Publicada && !todosFinalizados) ? "true" : "false");
     if (deveAtualizar) {
-        setTimeout(function () {
-            window.location.reload();
-        }, 5000);
+        setTimeout(function () { window.location.reload(); }, 5000);
+    }
+
+    var btnSimular = document.getElementById('btnSimular');
+    if (btnSimular && !btnSimular.disabled) {
+        btnSimular.addEventListener('click', function () {
+            setTimeout(function () {
+                btnSimular.textContent = '⏳ A simular...';
+                btnSimular.disabled = true;
+            }, 80);
+        });
     }
 </script>
+
+@* ── Funções auxiliares de renderização ──────────────────── *@
+@functions {
+    private static string GetTeamInitials(string nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome)) return "?";
+        var skip = new System.Collections.Generic.HashSet<string>(
+            System.StringComparer.OrdinalIgnoreCase) { "de", "da", "do", "dos", "das", "e" };
+        var words = nome.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        var main = words.Where(w => !skip.Contains(w)).ToArray();
+        if (main.Length == 0) main = words;
+        if (main.Length == 1)
+            return main[0][..Math.Min(3, main[0].Length)].ToUpperInvariant();
+        return string.Concat(main.Take(2).Select(w => w[0])).ToUpperInvariant();
+    }
+
+    private static string GetTeamColorClass(string nome)
+    {
+        return (nome ?? "").ToLowerInvariant() switch
+        {
+            "benfica"          => "team-benfica",
+            "porto"            => "team-porto",
+            "sporting"         => "team-sporting",
+            "braga"            => "team-braga",
+            "vitória sc"       => "team-vitoria",
+            "boavista"         => "team-boavista",
+            "famalicão"        => "team-famalicao",
+            "moreirense"       => "team-moreirense",
+            "gil vicente"      => "team-gil",
+            "casa pia"         => "team-casapia",
+            "estoril"          => "team-estoril",
+            "arouca"           => "team-arouca",
+            "rio ave"          => "team-rioave",
+            "farense"          => "team-farense",
+            "nacional"         => "team-nacional",
+            "santa clara"      => "team-santaclara",
+            "estrela amadora"  => "team-estrela",
+            "avs"              => "team-avs",
+            _                  => "team-default"
+        };
+    }
+
+    private static string GetTeamSlug(string nome)
+    {
+        return (nome ?? "").ToLowerInvariant().Trim() switch
+        {
+            "benfica"          => "benfica",
+            "porto"            => "porto",
+            "sporting"         => "sporting",
+            "braga"            => "braga",
+            "boavista"         => "boavista",
+            "rio ave"          => "rio-ave",
+            "famalicão"        => "famalicao",
+            "vitória sc"       => "vitoria-sc",
+            "gil vicente"      => "gil-vicente",
+            "moreirense"       => "moreirense",
+            "casa pia"         => "casa-pia",
+            "estoril"          => "estoril",
+            "arouca"           => "arouca",
+            "avs"              => "avs",
+            "santa clara"      => "santa-clara",
+            "nacional"         => "nacional",
+            "farense"          => "farense",
+            "estrela amadora"  => "estrela-amadora",
+            _                  => ""
+        };
+    }
+
+    private static string GetTeamLogoPath(string nome)
+    {
+        var slug = GetTeamSlug(nome);
+        return string.IsNullOrEmpty(slug)
+            ? "/img/clubs/official/unknown.png"
+            : $"/img/clubs/official/{slug}.png";
+    }
+}

@@ -1,4 +1,3 @@
-using GeradorDadosFutebol.Application;
 using GeradorDadosFutebol.Application.Services.GenerateFixtureService;
 using GeradorDadosFutebol.Application.Services.PublishMatchdayScheduleService;
 using GeradorDadosFutebol.Application.Services.SimulateMatchdayService;
@@ -37,24 +36,28 @@ public class IndexModel : PageModel
     public JornadaAtualContexto Contexto => _contexto;
 
     public string? Mensagem { get; set; }
+    public string MensagemTipo { get; set; } = "info";
 
     public void OnGet()
     {
         Mensagem = TempData["Mensagem"] as string;
+        MensagemTipo = TempData["MensagemTipo"] as string ?? "info";
     }
 
     public void OnPostGerar()
     {
         var jornada = _generateFixtureService.GerarJornada(Ano, NumeroJornada);
         _contexto.Definir(jornada);
-        Mensagem = $"Jornada {NumeroJornada} de {Ano} gerada com sucesso.";
+        Mensagem = $"Jornada {NumeroJornada} de {Ano} gerada com sucesso. Clique em \"Publicar Calendário\" para continuar.";
+        MensagemTipo = "success";
     }
 
     public async Task<IActionResult> OnPostPublicarAsync()
     {
         if (_contexto.Jornada is null)
         {
-            TempData["Mensagem"] = "Nenhuma jornada gerada.";
+            TempData["Mensagem"] = "Nenhuma jornada gerada. Gere uma jornada primeiro.";
+            TempData["MensagemTipo"] = "error";
             return RedirectToPage();
         }
 
@@ -62,11 +65,27 @@ public class IndexModel : PageModel
         {
             await _publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
             _contexto.MarcarComoPublicada();
-            TempData["Mensagem"] = "Jornada publicada com sucesso.";
+            TempData["Mensagem"] = "Calendário publicado com sucesso. Pode agora clicar em \"Iniciar Simulação Live\".";
+            TempData["MensagemTipo"] = "success";
+        }
+        catch (HttpRequestException ex) when (
+            ex.Message.Contains("409", StringComparison.Ordinal) ||
+            ex.Message.Contains("Conflict", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("já existe", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Mensagem"] = "Esta jornada já existe na Plataforma de Resultados. Gere outra jornada (número ou ano diferente) ou limpe os dados antes de publicar novamente.";
+            TempData["MensagemTipo"] = "error";
+        }
+        catch (InvalidOperationException ex) when (
+            ex.Message.Contains("duplicados", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Mensagem"] = $"Jornada contém códigos duplicados: {ex.Message}";
+            TempData["MensagemTipo"] = "error";
         }
         catch (Exception ex)
         {
-            TempData["Mensagem"] = $"Erro ao publicar jornada: {ex.Message}";
+            TempData["Mensagem"] = $"Erro ao publicar calendário: {ex.Message}";
+            TempData["MensagemTipo"] = "error";
         }
 
         return RedirectToPage();
@@ -74,9 +93,17 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostSimularAsync()
     {
-        if (_contexto.Jornada is null || _contexto.Estado != EstadoJornada.Publicada)
+        if (_contexto.Jornada is null)
         {
-            TempData["Mensagem"] = "Jornada inválida para simulação.";
+            TempData["Mensagem"] = "Nenhuma jornada gerada. Gere e publique uma jornada primeiro.";
+            TempData["MensagemTipo"] = "error";
+            return RedirectToPage();
+        }
+
+        if (_contexto.Estado != EstadoJornada.Publicada)
+        {
+            TempData["Mensagem"] = $"O calendário ainda não foi publicado (estado atual: {_contexto.Estado}). Clique em \"Publicar Calendário\" antes de iniciar a simulação.";
+            TempData["MensagemTipo"] = "error";
             return RedirectToPage();
         }
 
@@ -85,26 +112,45 @@ public class IndexModel : PageModel
             await _simulateService.SimularJornadaAsync(_contexto.Jornada, CancellationToken.None);
             _contexto.MarcarComoSimulada();
             TempData["Mensagem"] = "Simulação concluída com sucesso.";
+            TempData["MensagemTipo"] = "success";
         }
         catch (Exception ex)
         {
-            TempData["Mensagem"] = $"Erro ao simular jornada: {ex.Message}";
+            TempData["Mensagem"] = $"Erro durante a simulação: {ex.Message}";
+            TempData["MensagemTipo"] = "error";
         }
 
         return RedirectToPage();
     }
 
-    public async Task OnPostFluxoCompletoAsync()
+    // "Preparar Demo" — apenas gera e publica (sem simular), para não bloquear a página
+    public async Task<IActionResult> OnPostPrepararDemoAsync()
     {
-        var jornada = _generateFixtureService.GerarJornada(Ano, NumeroJornada);
-        _contexto.Definir(jornada);
+        try
+        {
+            var jornada = _generateFixtureService.GerarJornada(Ano, NumeroJornada);
+            _contexto.Definir(jornada);
 
-        await _publishService.PublicarJornadaAsync(jornada, CancellationToken.None);
-        _contexto.MarcarComoPublicada();
+            await _publishService.PublicarJornadaAsync(jornada, CancellationToken.None);
+            _contexto.MarcarComoPublicada();
 
-        await _simulateService.SimularJornadaAsync(jornada, CancellationToken.None);
-        _contexto.MarcarComoSimulada();
+            TempData["Mensagem"] = "Demo preparada! Clique em \"Iniciar Simulação Live\" para arrancar os jogos.";
+            TempData["MensagemTipo"] = "success";
+        }
+        catch (HttpRequestException ex) when (
+            ex.Message.Contains("409", StringComparison.Ordinal) ||
+            ex.Message.Contains("Conflict", StringComparison.OrdinalIgnoreCase) ||
+            ex.Message.Contains("já existe", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Mensagem"] = "Esta jornada já existe na Plataforma de Resultados. Gere outra jornada (número ou ano diferente) ou limpe os dados.";
+            TempData["MensagemTipo"] = "error";
+        }
+        catch (Exception ex)
+        {
+            TempData["Mensagem"] = $"Erro ao preparar demo: {ex.Message}";
+            TempData["MensagemTipo"] = "error";
+        }
 
-        Mensagem = "Fluxo completo concluído.";
+        return RedirectToPage();
     }
 }
