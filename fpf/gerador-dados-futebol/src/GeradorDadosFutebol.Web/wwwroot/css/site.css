@@ -915,3 +915,704 @@ hr.bs-divider { border-color: #f3f4f6; margin: 1.25rem 0; }
   margin-bottom: 0.5rem;
 }
 .fs-no-jornada-desc { font-size: 0.85rem; }
+
+/* ══════════════════════════════════════════════════════════════
+   BetStrike · Enhancement Final
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Emblemas em forma de escudo (hexagonal) ───────────────── */
+.fs-team-badge {
+  width: 34px;
+  height: 38px;
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 22%, 100% 72%, 50% 100%, 0% 72%, 0% 22%);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.tc-red    { background: #b91c1c; color: #fecaca; border: none; }
+.tc-blue   { background: #1d4ed8; color: #bfdbfe; border: none; }
+.tc-green  { background: #065f46; color: #a7f3d0; border: none; }
+.tc-gold   { background: #92400e; color: #fde68a; border: none; }
+.tc-purple { background: #5b21b6; color: #ddd6fe; border: none; }
+.tc-cyan   { background: #0e7490; color: #a5f3fc; border: none; }
+.tc-orange { background: #9a3412; color: #fed7aa; border: none; }
+.tc-pink   { background: #9d174d; color: #fbcfe8; border: none; }
+
+/* ── Faixa verde lateral + barra de progresso nos jogos vivos ─ */
+.fs-row-live {
+  box-shadow: inset 3px 0 0 rgba(34, 197, 94, 0.55);
+  position: relative;
+}
+.fs-row-live::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  width: var(--min-pct, 0%);
+  background: linear-gradient(to right, #22c55e, #16a34a);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ── Destaque do marcador vencedor ────────────────────────── */
+.fs-score-leader {
+  color: #ffffff !important;
+  font-size: 1.08rem !important;
+}
+.fs-score-live .fs-score-leader {
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+.fs-score-ft .fs-score-value { color: #6b7c9a; }
+.fs-score-ft .fs-score-leader {
+  color: #d4e2f4 !important;
+  font-size: 1.08rem !important;
+  text-shadow: none;
+}
+
+/* ── Pulsação suave no resultado em direto ────────────────── */
+.fs-score-live .fs-score-value {
+  animation: fs-score-pulse 3.5s ease-in-out infinite;
+}
+@keyframes fs-score-pulse {
+  0%, 100% { text-shadow: none; }
+  50%       { text-shadow: 0 0 10px rgba(34, 197, 94, 0.5); }
+}
+
+/* ── Ticker de jogos em direto (topo do scoreboard) ──────── */
+.fs-live-ticker {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.38rem 1.2rem;
+  background: rgba(239, 68, 68, 0.04);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.1);
+  font-size: 0.63rem;
+  font-weight: 800;
+  color: #ef4444;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.fs-live-ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: bs-blink 1s ease-in-out infinite;
+}
+.fs-live-ticker-time {
+  margin-left: auto;
+  color: #22c55e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* ── Sombra mais dramática no scoreboard ─────────────────── */
+.fs-scoreboard {
+  box-shadow: 0 8px 56px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Jogos finalizados: nome das equipas ligeiramente apagado ── */
+.fs-row-ft .fs-team-name  { color: #6b7c9a; }
+.fs-row-ft:hover .fs-team-name { color: #8090aa; }
+
+/* ── Campo de futebol CSS no estado vazio ─────────────────── */
+.fs-no-jornada-field {
+  width: 80px;
+  height: 54px;
+  border: 2px solid #d1d5db;
+  border-radius: 6px;
+  background: #f1f5f9;
+  margin: 0 auto 1.25rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fs-no-jornada-field::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  position: relative;
+  z-index: 1;
+}
+.fs-no-jornada-field::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #d1d5db;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BetStrike · Liga Portugal v2 — Club System + Polish
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 18 Equipas — cores de clube ─────────────────────────── */
+.fs-team-badge {
+  width: 36px;
+  height: 40px;
+  border: none;
+  clip-path: polygon(50% 0%, 100% 22%, 100% 72%, 50% 100%, 0% 72%, 0% 22%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  user-select: none;
+}
+.team-benfica    { background: #c8102e; color: #fff; }
+.team-porto      { background: #0039a6; color: #fff; }
+.team-sporting   { background: #006600; color: #f5c518; }
+.team-braga      { background: #7b1427; color: #e8c9d0; }
+.team-vitoria    { background: #1c1c1c; color: #d4a017; }
+.team-boavista   { background: #222222; color: #ddd; }
+.team-famalicao  { background: #003087; color: #fff; }
+.team-moreirense { background: #1e5631; color: #a7f3d0; }
+.team-gil        { background: #c9a200; color: #1a1a1a; }
+.team-casapia    { background: #004080; color: #9ecfed; }
+.team-estoril    { background: #d4b800; color: #1a1a1a; }
+.team-arouca     { background: #7b3f00; color: #fde8b8; }
+.team-rioave     { background: #005a28; color: #d4f4dd; }
+.team-farense    { background: #b02a1a; color: #f5d0c8; }
+.team-nacional   { background: #111111; color: #cccccc; }
+.team-santaclara { background: #cc0000; color: #fff; }
+.team-estrela    { background: #c8102e; color: #f5c518; }
+.team-avs        { background: #1a3a5c; color: #9ecfed; }
+.team-default    { background: #374151; color: #9ca3af; }
+
+/* ── Scores: maiores e mais legíveis ─────────────────────── */
+.fs-score-value  { font-size: 1.18rem; min-width: 20px; }
+.fs-score-box    { min-width: 84px; padding: 0.35rem 0.65rem; }
+.fs-score-leader { font-size: 1.28rem !important; }
+
+/* ── Match rows: mais altura ─────────────────────────────── */
+.fs-match-row { min-height: 58px; padding: 0.72rem 1.2rem; }
+
+/* ── "vs" para jogos agendados ───────────────────────────── */
+.fs-vs-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2d3748;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Live row: borda esquerda limpa ──────────────────────── */
+.fs-row-live {
+  border-left: 3px solid #22c55e;
+  box-shadow: none;
+  background: rgba(34, 197, 94, 0.04) !important;
+}
+.fs-row-live:hover { background: rgba(34, 197, 94, 0.08) !important; }
+.fs-row-live::after { left: 3px; }
+
+/* ── Section header live: destaque verde ─────────────────── */
+.fs-section-header        { padding: 0.55rem 1.2rem; background: #161f33; }
+.fs-section-header-live   { background: rgba(34, 197, 94, 0.07); border-left: 3px solid #22c55e; color: #22c55e; }
+.fs-section-header-ft     { color: #374151; }
+
+/* ── Right sidebar: dark para combinar com scoreboard ───── */
+.fs-summary-card       { background: #111827; box-shadow: 0 4px 24px rgba(0,0,0,.4); }
+.fs-summary-header     { background: #1a2236; border-bottom: 1px solid #232e45; }
+.fs-summary-title      { color: #4a5a78; }
+.fs-summary-body       { padding: 0.75rem 1rem; }
+.fs-summary-row        { border-bottom: 1px solid #1a2236; padding: 0.38rem 0; }
+.fs-summary-row:last-child { border-bottom: none; }
+.fs-summary-stat-label { color: #4a5a78; font-size: 0.75rem; }
+.fs-summary-stat-value { color: #b8c3d9; }
+.fs-summary-stat-live  { color: #22c55e !important; }
+.fs-summary-stat-sched { color: #fbbf24 !important; }
+
+/* ── Sidebar esquerda: badge de competição ───────────────── */
+.fs-sidebar-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1.5px solid rgba(245, 158, 11, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  margin-bottom: 0.8rem;
+}
+
+/* ── Barra de progresso global da simulação ──────────────── */
+.fs-sim-progress {
+  height: 3px;
+  background: #1a2236;
+  overflow: hidden;
+}
+.fs-sim-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  transition: width 1.5s linear;
+}
+
+/* ── Secção "Em Direto" no scoreboard ───────────────────── */
+.fs-live-section-divider {
+  height: 1px;
+  background: rgba(34,197,94,0.15);
+  margin: 0;
+}
+
+/* ── Score live: glow verde suave ────────────────────────── */
+.fs-score-live {
+  background: #1a2e20;
+  border: 1px solid rgba(34,197,94,0.28);
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.1);
+}
+
+/* ── FT text: estilo mais limpo ──────────────────────────── */
+.fs-ft-text {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #4a5a78;
+  background: #1c2336;
+  border-radius: 3px;
+  padding: 0.18rem 0.45rem;
+  letter-spacing: 0.06em;
+  border: none;
+}
+
+/* ── Stepper: mais polido ────────────────────────────────── */
+.bs-stepper  { padding: 1.15rem 2rem; }
+.bs-wf-step  { min-width: 90px; }
+.bs-wf-circle { width: 36px; height: 36px; font-size: 0.85rem; }
+
+/* ── Team name: tamanho base ligeiramente maior ───────────── */
+.fs-team-name { font-size: 0.88rem; }
+.fs-team-live { font-size: 0.9rem; font-weight: 600; }
+
+/* ── Badge hover: brighten ──────────────────────────────── */
+.fs-match-row:hover .fs-team-badge { filter: brightness(1.2); }
+
+/* ── Scoreboard: sombra dramática ───────────────────────── */
+.fs-scoreboard {
+  box-shadow: 0 8px 56px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* ── Ticker: padding e tempo maiores ────────────────────── */
+.fs-live-ticker       { padding: 0.42rem 1.2rem; }
+.fs-live-ticker-time  { font-size: 0.8rem; font-weight: 900; }
+
+/* ── Score scheduled: "vs" centrado ─────────────────────── */
+.fs-score-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  padding: 0.35rem 0.65rem;
+  background: #1a2236;
+  border-radius: 4px;
+}
+
+/* ── Sidebar cards mobile: dark ──────────────────────────── */
+@media (max-width: 991px) {
+  .fs-summary-card .fs-summary-stat-label { color: #4a5a78; }
+  .fs-summary-card .fs-summary-stat-value { color: #b8c3d9; }
+}
+
+/* ── Jornada tag: ligeiramente mais visível ──────────────── */
+.fs-jornada-tag {
+  font-size: 0.72rem;
+  color: #8b949e;
+  background: #232e45;
+  border-radius: 4px;
+  padding: 0.22rem 0.65rem;
+  letter-spacing: 0.02em;
+}
+
+/* ── Overlay de carregamento no botão simular ────────────── */
+.btn-bs-green:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ── Sidebar esquerda: linhas de info ───────────────────── */
+.fs-sidebar-season-badge {
+  display: inline-block;
+  background: rgba(245,158,11,0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.18rem 0.5rem;
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+}
+
+/* ── Right sidebar: secções extras ──────────────────────── */
+.fs-stats-divider {
+  height: 1px;
+  background: #1a2236;
+  margin: 0.5rem 0;
+}
+.fs-stats-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2d3a52;
+  padding: 0.4rem 0 0.2rem;
+}
+
+/* ── Live badge no header da liga: mais visível ──────────── */
+.fs-live-label {
+  font-size: 0.65rem;
+  font-weight: 900;
+  padding: 0.22rem 0.6rem;
+  color: #22c55e;
+}
+
+/* ── Empty state: mais espaço e cor ──────────────────────── */
+.fs-empty-state {
+  padding: 1.3rem 1.2rem;
+  font-size: 0.82rem;
+  color: #2d3a52;
+  border-bottom: 1px solid #1a2236;
+}
+.fs-empty-state:last-child { border-bottom: none; }
+
+/* ── Resumed: no infinite refresh indicator ──────────────── */
+.fs-refresh-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 1.2rem;
+  background: rgba(59,130,246,0.05);
+  border-bottom: 1px solid rgba(59,130,246,0.08);
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #2d3a52;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fs-refresh-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: #3b82f6; display: inline-block;
+  animation: bs-blink 2s ease-in-out infinite;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BetStrike · UI Final — Logos, Filtros, Nav, Microinterações
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Operações compactas ─────────────────────────────────── */
+.bs-ops-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+  flex-wrap: wrap;
+}
+.bs-ops-hint {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  font-style: italic;
+}
+.bs-ops-body { padding: 0.8rem 1.25rem; }
+.bs-ops-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.bs-ops-inputs { display: flex; gap: 0.6rem; align-items: flex-end; flex-wrap: wrap; }
+.bs-ops-field  { display: flex; flex-direction: column; gap: 0.2rem; }
+.bs-ops-label  { font-size: 0.7rem; font-weight: 600; color: #6b7280; margin-bottom: 0; }
+.bs-ops-input  { width: 88px; font-size: 0.85rem !important; }
+.bs-ops-btns   { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+
+/* ── Logótipos oficiais dos clubes ───────────────────────── */
+.fs-club-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.fs-club-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  padding: 4px;
+  display: block;
+  transition: box-shadow 0.15s, transform 0.12s;
+}
+.fs-match-row:hover .fs-club-logo {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+  transform: scale(1.07);
+}
+/* Fallback circular — igual ao logo em tamanho e forma */
+.fs-club-fallback {
+  width: 32px;
+  height: 32px;
+  clip-path: none;
+  border-radius: 50%;
+  font-size: 0.58rem;
+}
+
+/* ── Estado visual — live no sidebar e scoreboard ────────── */
+.fs-sidebar-estado-live {
+  background: rgba(34, 197, 94, 0.14);
+  color: #22c55e;
+  animation: bs-glow 2s ease-in-out infinite;
+}
+.fs-estado-mini {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.45rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* ── Stepper: estado live (3º passo durante simulação) ───── */
+.bs-wf-live .bs-wf-circle {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+  color: #22c55e;
+  animation: bs-glow 1.8s ease-in-out infinite;
+}
+.bs-wf-live .bs-wf-label { color: #22c55e; font-weight: 800; }
+.bs-wf-connector-live { background: linear-gradient(90deg, var(--bstrike-green), #22c55e); }
+
+/* ── Barra de filtros estilo Flashscore ──────────────────── */
+.fs-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.65rem;
+  background: var(--bstrike-surface);
+  border-radius: 8px;
+  box-shadow: var(--bstrike-shadow);
+  flex-wrap: wrap;
+}
+.fs-filter-sport {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #374151;
+  padding: 0.2rem 0.4rem;
+  white-space: nowrap;
+}
+.fs-filter-sep {
+  width: 1px;
+  height: 14px;
+  background: #e5e7eb;
+  margin: 0 0.2rem;
+  flex-shrink: 0;
+}
+.fs-filter-btn {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.25rem 0.55rem;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #6b7280;
+  cursor: default;
+  white-space: nowrap;
+  user-select: none;
+  transition: background 0.1s, color 0.1s;
+  line-height: 1.4;
+}
+.fs-filter-btn:hover { background: #f3f4f6; color: #374151; }
+.fs-filter-btn.active {
+  background: #f0f2f5;
+  border-color: #d1d5db;
+  color: #111827;
+  font-weight: 700;
+}
+.fs-filter-btn-live { color: #22c55e !important; font-weight: 700; }
+.fs-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 15px;
+  border-radius: 8px;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0 3px;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+.fs-filter-count.live {
+  background: rgba(34, 197, 94, 0.15);
+  color: #16a34a;
+}
+.fs-filter-jornada {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #9ca3af;
+  padding: 0.2rem 0.4rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ── Sidebar esquerda: nav de competições ────────────────── */
+.fs-nav-section-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2d3a52;
+  padding: 0.5rem 0 0.25rem;
+}
+.fs-nav-group-label {
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: #4a5a78;
+  padding: 0.25rem 0 0.1rem;
+}
+.fs-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.3rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #4a5a78;
+  cursor: default;
+  transition: background 0.1s, color 0.1s;
+  line-height: 1.3;
+}
+.fs-nav-item:hover { background: rgba(255,255,255,0.05); color: #8b9ab5; }
+.fs-nav-item-active { color: #b8c3d9; font-weight: 600; }
+.fs-nav-item-active:hover { color: #e2e8f0; }
+.fs-nav-icon { font-size: 0.7rem; flex-shrink: 0; }
+.fs-nav-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #374151;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+.fs-nav-item-active .fs-nav-dot { background: #fbbf24; }
+
+/* ── Sidebar direita: próxima ação ───────────────────────── */
+.fs-proxima-acao {
+  padding: 0.55rem 0 0.1rem;
+}
+.fs-proxima-acao-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2d3a52;
+  margin-bottom: 0.3rem;
+}
+.fs-proxima-acao-value {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+/* ── Nomes de equipas: vencedor / perdedor ───────────────── */
+.fs-team-winner {
+  font-weight: 700 !important;
+  color: #e2e8f0 !important;
+}
+.fs-team-loser {
+  opacity: 0.55;
+}
+
+/* ── Microinterações: hover nas linhas ───────────────────── */
+.fs-match-row { cursor: default; }
+
+/* ── Pulse no LIVE badge ─────────────────────────────────── */
+.fs-badge-live {
+  animation: fs-live-pulse 2s ease-in-out infinite;
+}
+@keyframes fs-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  50%       { box-shadow: 0 0 0 3px rgba(34,197,94,0.18); }
+}
+
+/* ── Responsividade: match rows em mobile ────────────────── */
+@media (max-width: 575px) {
+  .fs-match-row {
+    grid-template-columns: 48px 1fr 74px 1fr 0;
+    padding: 0.55rem 0.75rem;
+    gap: 0.35rem;
+  }
+  .fs-col-status { display: none; }
+  .fs-club-logo-wrap { width: 26px; height: 26px; }
+  .fs-club-logo { width: 26px; height: 26px; padding: 3px; }
+  .fs-club-fallback { width: 26px !important; height: 26px !important; font-size: 0.5rem !important; }
+  .fs-team-name { font-size: 0.78rem; }
+  .fs-score-box { min-width: 64px; padding: 0.25rem 0.4rem; }
+  .fs-score-value { font-size: 0.95rem; }
+  .fs-filter-bar { gap: 0.15rem; padding: 0.35rem 0.5rem; }
+}
+
+@media (max-width: 767px) {
+  .fs-club-logo-wrap { width: 28px; height: 28px; }
+  .fs-club-logo { width: 28px; height: 28px; padding: 3px; }
+  .fs-club-fallback { width: 28px !important; height: 28px !important; }
+}
+
+/* ── Desktop largo: scoreboard ligeiramente mais largo ────── */
+@media (min-width: 1400px) {
+  .fs-match-row { padding: 0.72rem 1.4rem; }
+  .fs-league-header { padding: 0.75rem 1.4rem; }
+  .fs-section-header { padding: 0.55rem 1.4rem; }
+  .fs-empty-state { padding: 1.3rem 1.4rem; }
+  .fs-live-ticker { padding: 0.42rem 1.4rem; }
+  .fs-refresh-notice { padding: 0.32rem 1.4rem; }
+}
+
+/* ── Scoreboard: aspeto sports app ──────────────────────── */
+.fs-scoreboard { background: #161e30; }
+.fs-league-header { background: #1e2b42; border-bottom-color: #253248; }
+.fs-section-header { background: #1a2338; border-top-color: #253248; border-bottom-color: #253248; }
+.fs-match-row { border-bottom: 1px solid #1e2b42; }
+.fs-match-row:hover { background: #1e2b42; }
+.fs-row-live { background: rgba(34,197,94,0.05) !important; }
+.fs-row-live:hover { background: rgba(34,197,94,0.10) !important; }
+.fs-score-ft { background: #1e2b42; }
+.fs-score-vs { background: #1e2b42; }
+.fs-ft-text { background: #1e2b42; color: #5a7090; letter-spacing: 0.06em; }
+.fs-empty-state { color: #3d5272; border-bottom-color: #1e2b42; }
+/* Separação visual entre linhas — borda mais visível */
+.fs-match-row + .fs-match-row { border-top: 0; }
+/* Score vs: texto mais visível em agendados */
+.fs-vs-text { color: #4a6080; }
+/* Minuto ao vivo: mais clean */
+.fs-live-min { letter-spacing: 0.01em; }
+/* Badge LIVE: mais pequeno e elegante */
+.fs-badge-live { font-size: 0.58rem; padding: 0.18rem 0.4rem; letter-spacing: 0.08em; }
+
+/* Logos Sporting / Boavista / Braga: sem padding interno para aparecerem maiores */
+.fs-club-logo[src*="sporting"],
+.fs-club-logo[src*="boavista"],
+.fs-club-logo[src*="braga"] {
+  padding: 0;
+}
