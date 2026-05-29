@@ -24,6 +24,7 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddRepositories(configuration);
             services.AddApplicationServices();
             services.AddRabbitMqMessaging(configuration);
+            services.AddKafkaMessaging(configuration);
 
             return services;
         }
@@ -80,7 +81,24 @@ namespace GestorApostas.Infrastructure.Extensions
             }
 
             services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
-            services.AddHostedService<GameEventConsumerService>();
+            //services.AddHostedService<GameEventConsumerService>();
+
+            return services;
+        }
+
+        private static IServiceCollection AddKafkaMessaging(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            var kafkaEnabled = configuration.GetValue<bool>("Kafka:Enabled");
+            var bootstrapServers = configuration["Kafka:BootstrapServers"];
+
+            if (!kafkaEnabled || string.IsNullOrWhiteSpace(bootstrapServers))
+            {
+                return services;
+            }
+
+            services.AddHostedService<KafkaGameEventConsumerService>();
 
             return services;
         }
