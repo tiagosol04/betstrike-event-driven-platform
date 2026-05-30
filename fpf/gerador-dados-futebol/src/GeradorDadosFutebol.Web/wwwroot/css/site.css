@@ -2488,64 +2488,87 @@ body, .bs-page-wrapper { background: #0c1120; }
   .bs-hero-v2-top { flex-direction: column; }
 }
 
-/* ── Jornada info strip (centro) ─────────────────────────────── */
-.bs-jornada-strip {
-  background: #111827;
+/* ── Seletor de jornada (coluna central, múltiplas jornadas) ────── */
+.bs-jornada-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  background: #0d1117;
   border: 1px solid #1e2b42;
   border-radius: 8px;
-  padding: 0.6rem 1rem;
-  margin-bottom: 0.65rem;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
   flex-wrap: wrap;
 }
-.bs-jornada-strip-icon { font-size: 1rem; flex-shrink: 0; }
-.bs-jornada-strip-title {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--bstrike-gold);
-  white-space: nowrap;
-}
-.bs-jornada-strip-sep { color: #1e2b42; font-size: 0.9rem; flex-shrink: 0; }
-.bs-jornada-strip-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.bs-jornada-strip-val {
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: #b8c3d9;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.bs-jornada-strip-val-live { color: #22c55e; }
-.bs-jornada-strip-val-gold { color: #fbbf24; }
-.bs-jornada-strip-lbl {
-  font-size: 0.5rem;
+.bs-jornada-sel-label {
+  font-size: 0.6rem;
   font-weight: 700;
-  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #2d3a52;
+  letter-spacing: 0.08em;
+  color: #475569;
+  white-space: nowrap;
+  margin-right: 0.2rem;
 }
-.bs-jornada-strip-link {
+.bs-jornada-sel-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #1e2b42;
+  color: #94a3b8;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+  min-width: 30px;
+}
+.bs-jornada-sel-chip:hover { background: #2d3a52; color: #e2e8f0; text-decoration: none; }
+.bs-jornada-sel-chip-active {
+  background: linear-gradient(135deg, var(--bstrike-gold), var(--bstrike-gold-dark));
+  color: #000 !important;
+}
+.bs-jornada-sel-all {
+  font-size: 0.6rem;
+  color: #60a5fa;
+  text-decoration: none;
   margin-left: auto;
-  font-size: 0.62rem;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid rgba(96,165,250,0.2);
+  border-radius: 5px;
+  transition: background 0.15s;
+}
+.bs-jornada-sel-all:hover { background: rgba(96,165,250,0.08); text-decoration: none; }
+
+/* ── Banner da jornada ativa (coluna central) ────────────────── */
+.bs-jornada-active {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.85rem;
+  background: rgba(245,158,11,0.06);
+  border: 1px solid rgba(245,158,11,0.18);
+  border-radius: 8px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  flex-wrap: wrap;
+}
+.bs-jornada-active-icon { font-size: 0.9rem; flex-shrink: 0; }
+.bs-jornada-active-text strong { color: #f8fafc; font-weight: 800; }
+.bs-jornada-active-epoca { color: #64748b; }
+.bs-jornada-active-ok  { font-size: 0.65rem; color: #22c55e; font-weight: 700; white-space: nowrap; }
+.bs-jornada-active-blocked { font-size: 0.65rem; color: #ef4444; font-weight: 700; white-space: nowrap; }
+.bs-jornada-active-link {
+  font-size: 0.6rem;
   font-weight: 700;
   color: var(--bstrike-gold);
   text-decoration: none;
-  white-space: nowrap;
-  padding: 0.28rem 0.65rem;
-  border: 1px solid rgba(245,158,11,0.22);
+  padding: 0.18rem 0.5rem;
+  border: 1px solid rgba(245,158,11,0.2);
   border-radius: 5px;
-  background: rgba(245,158,11,0.06);
+  margin-left: 0.2rem;
   transition: background 0.15s;
-  flex-shrink: 0;
 }
-.bs-jornada-strip-link:hover { background: rgba(245,158,11,0.14); color: #fbbf24; text-decoration: none; }
+.bs-jornada-active-link:hover { background: rgba(245,158,11,0.1); text-decoration: none; }
 
 /* ── Left column navigation ──────────────────────────────────── */
 .bs-left-nav { padding: 0.35rem 0; }
@@ -2862,14 +2885,370 @@ body, .bs-page-wrapper { background: #0c1120; }
 
 /* ── Responsive tweaks apostas v2 ───────────────────────────── */
 @media (max-width: 991px) {
-  .bs-hero-v2-stats { flex-direction: row; }
-  .bs-hero-v2-top   { flex-direction: column; gap: 0.75rem; }
-  .bs-jornada-strip { gap: 0.5rem; }
-  .bs-mundial-bar   { gap: 0.45rem; }
+  .bs-hero-v2-stats    { flex-direction: row; }
+  .bs-hero-v2-top      { flex-direction: column; gap: 0.75rem; }
+  .bs-jornada-selector { gap: 0.3rem; }
+  .bs-mundial-bar      { gap: 0.45rem; }
 }
 @media (max-width: 575px) {
   .bs-hero-v2 { padding: 1rem; }
   .bs-hero-v2-title { font-size: 1.2rem; }
   .bs-hero-v2-stat { padding: 0.35rem 0.5rem; min-width: 50px; }
   .bs-hero-v2-stat-val { font-size: 1.05rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   JORNADA HUB — faixa de contexto de jornada (full-width)
+   ═══════════════════════════════════════════════════════════ */
+.bs-jornada-hub {
+  background: linear-gradient(135deg, #0d1117 0%, #0f172a 60%, #111827 100%);
+  border: 1px solid #1e2b42;
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem 0.55rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+}
+.bs-jornada-hub-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.bs-jornada-hub-left { flex: 1; min-width: 0; }
+.bs-jornada-hub-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+}
+.bs-jornada-hub-comp {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #f59e0b;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.bs-jornada-hub-num {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #f8fafc;
+  background: rgba(59,130,246,0.12);
+  border: 1px solid rgba(59,130,246,0.25);
+  border-radius: 5px;
+  padding: 0.1rem 0.45rem;
+}
+.bs-jornada-hub-unknown { color: #64748b !important; font-style: italic; }
+.bs-jornada-hub-epoca {
+  font-size: 0.62rem;
+  color: #94a3b8;
+}
+.bs-hub-estado-pill {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+}
+.hub-estado-live     { background: rgba(34,197,94,0.15);  color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+.hub-estado-publicada{ background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.25); }
+.hub-estado-gerada   { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+.hub-estado-finalizada{background: rgba(148,163,184,0.1); color: #94a3b8; border: 1px solid rgba(148,163,184,0.2); }
+.hub-estado-cancelada{ background: rgba(239,68,68,0.1);   color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+.hub-estado-vazio    { background: rgba(100,116,139,0.1); color: #64748b; border: 1px solid rgba(100,116,139,0.2); }
+.bs-hub-avail-badge {
+  font-size: 0.58rem; font-weight: 700; color: #22c55e;
+  background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 4px; padding: 0.1rem 0.4rem;
+}
+.bs-hub-blocked-badge {
+  font-size: 0.58rem; font-weight: 700; color: #f87171;
+  background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);
+  border-radius: 4px; padding: 0.1rem 0.4rem;
+}
+.bs-jornada-hub-counters {
+  display: flex;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.bs-hub-ctr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+}
+.bs-hub-ctr-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.1;
+}
+.bs-hub-ctr-lbl {
+  font-size: 0.52rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.1rem;
+}
+.bs-hub-ctr-live .bs-hub-ctr-val  { color: #22c55e; }
+.bs-hub-ctr-canc .bs-hub-ctr-val  { color: #f87171; }
+.bs-hub-progress {
+  display: flex;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #1e2b42;
+  margin-bottom: 0.35rem;
+}
+.bs-hub-prog-seg { height: 100%; transition: width 0.3s ease; }
+.bs-hub-seg-final { background: #64748b; }
+.bs-hub-seg-live  { background: #22c55e; }
+.bs-hub-seg-agend { background: #3b82f6; }
+.bs-hub-seg-canc  { background: #ef4444; }
+.bs-jornada-hub-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.bs-hub-btn {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid rgba(59,130,246,0.35);
+  background: rgba(59,130,246,0.1);
+  color: #60a5fa;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+.bs-hub-btn:hover { background: rgba(59,130,246,0.2); color: #93c5fd; }
+.bs-hub-btn-gold  { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.08); color: #fbbf24; }
+.bs-hub-btn-gold:hover { background: rgba(245,158,11,0.16); }
+.bs-hub-btn-red   { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.07); color: #f87171; }
+.bs-hub-btn-red:hover  { background: rgba(239,68,68,0.14); }
+.bs-hub-sync {
+  font-size: 0.55rem;
+  color: #475569;
+  white-space: nowrap;
+}
+/* Mini badge no sidebar */
+.bs-hub-estado-mini {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.35rem;
+  border-radius: 3px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CENTRO DE CONTROLO — card colapsável na coluna direita
+   ═══════════════════════════════════════════════════════════ */
+.bs-ctrl-card { border-color: rgba(245,158,11,0.18) !important; }
+.bs-ctrl-tabs {
+  display: flex;
+  border-bottom: 1px solid #1e2b42;
+  margin: 0 -0.85rem;
+  padding: 0 0.85rem;
+}
+.bs-ctrl-tab {
+  flex: 1;
+  text-align: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.45rem 0.2rem;
+  cursor: pointer;
+  color: #64748b;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+.bs-ctrl-tab.active { color: #f59e0b; border-bottom-color: #f59e0b; }
+.bs-ctrl-tab:hover:not(.active) { color: #94a3b8; }
+.bs-ctrl-section {
+  padding: 0.65rem 0.85rem 0.75rem;
+}
+.bs-ctrl-note {
+  font-size: 0.55rem;
+  color: #475569;
+  margin-top: 0.45rem;
+  line-height: 1.4;
+}
+
+/* ── Simulador: preset buttons ─────────────────────────────── */
+.bs-sim-presets {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+.bs-sim-preset {
+  flex: 1;
+  padding: 0.2rem 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border: 1px solid #1e2b42;
+  background: #0f172a;
+  color: #64748b;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.bs-sim-preset:hover      { border-color: #f59e0b; color: #fbbf24; }
+.bs-sim-preset-active     { background: rgba(245,158,11,0.12); border-color: #f59e0b; color: #fbbf24; }
+
+/* ── Simulador: resultado ──────────────────────────────────── */
+.bs-sim-result {
+  background: rgba(15,23,42,0.7);
+  border: 1px solid #1e2b42;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  margin-top: 0.65rem;
+}
+.bs-sim-result-title {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #f59e0b;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.4rem;
+}
+.bs-sim-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.65rem;
+  color: #94a3b8;
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(30,43,66,0.6);
+}
+.bs-sim-result-row:last-of-type { border-bottom: none; }
+.bs-sim-val-green { color: #22c55e; font-weight: 700; }
+.bs-sim-val-red   { color: #f87171; font-weight: 700; }
+
+/* ═══════════════════════════════════════════════════════════
+   JOGOS CANCELADOS — card e badges
+   ═══════════════════════════════════════════════════════════ */
+.bs-market-section-cancel {
+  border-left-color: #7f1d1d !important;
+  background: rgba(127,29,29,0.06) !important;
+  color: #fca5a5 !important;
+}
+.bs-market-card-cancelled {
+  border-color: rgba(127,29,29,0.3) !important;
+  background: rgba(15,23,42,0.5) !important;
+  opacity: 0.8;
+}
+.bs-badge-cancelled {
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  background: rgba(239,68,68,0.12);
+  color: #f87171;
+  border: 1px solid rgba(239,68,68,0.25);
+}
+.bs-odd-locked {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+  background: rgba(30,43,66,0.4) !important;
+  border-color: rgba(30,43,66,0.6) !important;
+}
+.fs-filter-btn-canc { border-color: rgba(127,29,29,0.4) !important; }
+.fs-filter-btn-canc.active { background: rgba(127,29,29,0.15) !important; color: #fca5a5 !important; }
+.fs-filter-count-canc {
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: rgba(127,29,29,0.2);
+  color: #fca5a5;
+  border-radius: 3px;
+  padding: 0.05rem 0.3rem;
+  margin-left: 0.2rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL DE CONFIRMAÇÃO — cancelar jogo
+   ═══════════════════════════════════════════════════════════ */
+.bs-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bs-confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(2px);
+}
+.bs-confirm-modal-dialog {
+  position: relative;
+  z-index: 1;
+  background: #0f172a;
+  border: 1px solid #1e2b42;
+  border-radius: 14px;
+  padding: 1.75rem 1.5rem 1.25rem;
+  max-width: 420px;
+  width: 92%;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  text-align: center;
+}
+.bs-confirm-modal-icon { font-size: 2.2rem; margin-bottom: 0.6rem; }
+.bs-confirm-modal-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 0.75rem;
+}
+.bs-confirm-modal-body { color: #94a3b8; font-size: 0.85rem; margin-bottom: 1.25rem; line-height: 1.6; }
+.bs-confirm-modal-body p { margin: 0.25rem 0; }
+.bs-confirm-modal-footer {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+.bs-confirm-btn-cancel {
+  padding: 0.45rem 1rem;
+  border-radius: 7px;
+  border: 1px solid #1e2b42;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.bs-confirm-btn-cancel:hover { background: rgba(30,43,66,0.5); color: #94a3b8; }
+.bs-confirm-btn-ok {
+  padding: 0.45rem 1rem;
+  border-radius: 7px;
+  border: 1px solid rgba(239,68,68,0.4);
+  background: rgba(239,68,68,0.12);
+  color: #f87171;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.bs-confirm-btn-ok:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.6); color: #fca5a5; }
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — hub e controlo em ecrãs pequenos
+   ═══════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+  .bs-jornada-hub-main  { flex-direction: column; gap: 0.65rem; }
+  .bs-jornada-hub-actions { flex-direction: row; }
+}
+@media (max-width: 575px) {
+  .bs-jornada-hub { padding: 0.65rem 0.85rem 0.45rem; }
+  .bs-hub-btn { font-size: 0.6rem; padding: 0.25rem 0.5rem; }
 }
