@@ -92,6 +92,8 @@ public class SimuladorResultadoVm
     public List<string> Erros                    { get; init; } = new();
 }
 
+public record JornadaChave(int Ano, int Numero);
+
 // ── Page model ───────────────────────────────────────────────────────────────
 
 public class ApostasModel : PageModel
@@ -128,9 +130,12 @@ public class ApostasModel : PageModel
     [BindProperty] public decimal ValorMax         { get; set; } = 10m;
     [BindProperty] public string  ModoDistribuicao { get; set; } = "equilibrado";
 
-    // Filtro de jornada — preservado em GET e POST
+    // Filtro de jornada (par Ano + Número) — preservado em GET e POST
     [BindProperty(SupportsGet = true)]
     public int? Jornada { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public int? Ano { get; set; }
 
     // ── Page state ────────────────────────────────────────────────────────────
 
@@ -140,7 +145,7 @@ public class ApostasModel : PageModel
     public List<ApostaVm>                UltimasApostas      { get; private set; } = new();
     public Dictionary<string, OddsJogo> OddsPorJogo         { get; private set; } = new();
     public JornadaHubVm?                 JornadaHub          { get; private set; }
-    public List<int>                     JornadasDisponiveis { get; private set; } = new();
+    public List<JornadaChave>            JornadasDisponiveis { get; private set; } = new();
     public SimuladorResultadoVm?         ResultadoSimulador  { get; private set; }
     public bool   ApiDisponivel { get; private set; } = true;
     public string? Mensagem     { get; private set; }
@@ -201,7 +206,7 @@ public class ApostasModel : PageModel
             TempData["MensagemTipo"] = "error";
         }
 
-        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
     }
 
     // ── POST: depositar ───────────────────────────────────────────────────────
@@ -228,7 +233,7 @@ public class ApostasModel : PageModel
             TempData["MensagemTipo"] = "error";
         }
 
-        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
     }
 
     // ── POST: criar utilizador ────────────────────────────────────────────────
@@ -261,7 +266,7 @@ public class ApostasModel : PageModel
             TempData["MensagemTipo"] = "error";
         }
 
-        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
     }
 
     // ── POST: cancelar jogo ───────────────────────────────────────────────────
@@ -272,7 +277,7 @@ public class ApostasModel : PageModel
         {
             TempData["Mensagem"]     = "Selecione um jogo para cancelar.";
             TempData["MensagemTipo"] = "error";
-            return RedirectToPage(new { utilizadorId = UtilizadorId });
+            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
         }
 
         var client = _http.CreateClient("BetStrikeApi");
@@ -293,7 +298,7 @@ public class ApostasModel : PageModel
             TempData["MensagemTipo"] = "error";
         }
 
-        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
     }
 
     // ── POST: simulador de afluência ──────────────────────────────────────────
@@ -314,10 +319,10 @@ public class ApostasModel : PageModel
             var todos = await client.GetFromJsonAsync<List<JogoVm>>("api/jogos") ?? new();
             jogosElegiveis = todos.Where(j => j.Estado is 1 or 2).ToList();
 
-            // Respeitar filtro de jornada se selecionado
-            if (Jornada.HasValue)
+            // Respeitar filtro de jornada (par ano + número) se selecionado
+            if (Ano.HasValue && Jornada.HasValue)
                 jogosElegiveis = jogosElegiveis
-                    .Where(j => GetJornadaNum(j.CodigoJogo) == Jornada.Value)
+                    .Where(j => { var k = GetJornadaChave(j.CodigoJogo); return k?.Ano == Ano.Value && k?.Numero == Jornada.Value; })
                     .ToList();
         }
         catch
@@ -329,10 +334,10 @@ public class ApostasModel : PageModel
 
         if (!jogosElegiveis.Any())
         {
-            var msgJornada = Jornada.HasValue ? $" (Jornada {Jornada})" : "";
+            var msgJornada = (Ano.HasValue && Jornada.HasValue) ? $" ({Ano} / Jornada {Jornada})" : "";
             TempData["Mensagem"]     = $"Não há jogos disponíveis para o simulador{msgJornada}. Gere e publique uma jornada primeiro.";
             TempData["MensagemTipo"] = "error";
-            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
         }
 
         // Obter saldo inicial do utilizador
@@ -349,14 +354,14 @@ public class ApostasModel : PageModel
         {
             TempData["Mensagem"]     = "Não foi possível obter o saldo do utilizador.";
             TempData["MensagemTipo"] = "error";
-            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
         }
 
         if (saldoAntes < vMin)
         {
             TempData["Mensagem"]     = $"Saldo insuficiente para executar o simulador ({saldoAntes.Value.ToString("F2", CultureInfo.InvariantCulture)}€). Deposite saldo ou reduza o valor mínimo ({vMin.ToString("F2", CultureInfo.InvariantCulture)}€).";
             TempData["MensagemTipo"] = "error";
-            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
         }
 
         var oddsMap = GerarOdds(jogosElegiveis);
@@ -465,11 +470,11 @@ public class ApostasModel : PageModel
         var saldoMsg  = (saldoAntes.HasValue && saldoDepois.HasValue)
             ? $" · saldo {saldoAntes.Value.ToString("F2", CultureInfo.InvariantCulture)}€ → {saldoDepois.Value.ToString("F2", CultureInfo.InvariantCulture)}€"
             : "";
-        var jornMsg   = Jornada.HasValue ? $" · Jornada {Jornada}" : "";
+        var jornMsg   = (Ano.HasValue && Jornada.HasValue) ? $" · {Ano} / Jornada {Jornada}" : "";
         TempData["Mensagem"]     = $"Simulador concluído: {criadas}/{numApostas} apostas criadas · {debitMsg}€ debitados{saldoMsg}{jornMsg}.";
         TempData["MensagemTipo"] = criadas > 0 ? "success" : "error";
 
-        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada });
+        return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
     }
 
     // ── Carregamento de dados ─────────────────────────────────────────────────
@@ -477,56 +482,70 @@ public class ApostasModel : PageModel
     private async Task CarregarDadosAsync()
     {
         var client = _http.CreateClient("BetStrikeApi");
-        try
+
+        // Retry para falhas transitórias durante o startup da API (máx 3 tentativas, backoff 400/800 ms)
+        const int maxRetries = 3;
+        for (var attempt = 0; attempt < maxRetries; attempt++)
         {
-            // Carregar todos os jogos (todos os estados) para o hub
-            var tTodos   = client.GetFromJsonAsync<List<JogoVm>>("api/jogos");
-            var tApost   = client.GetFromJsonAsync<List<ApostaVm>>($"api/apostas?utilizadorId={UtilizadorId}");
-            var respUser = client.GetAsync($"api/utilizadores/{UtilizadorId}");
+            if (attempt > 0)
+                await Task.Delay(TimeSpan.FromMilliseconds(400 * attempt));
 
-            await Task.WhenAll(tTodos, tApost, respUser);
+            try
+            {
+                // Carregar todos os jogos (todos os estados) para o hub
+                var tTodos   = client.GetFromJsonAsync<List<JogoVm>>("api/jogos");
+                var tApost   = client.GetFromJsonAsync<List<ApostaVm>>($"api/apostas?utilizadorId={UtilizadorId}");
+                var respUser = client.GetAsync($"api/utilizadores/{UtilizadorId}");
 
-            JogosAll = await tTodos ?? new();
+                await Task.WhenAll(tTodos, tApost, respUser);
 
-            // Extrair lista de jornadas disponíveis a partir dos códigos de jogo
-            JornadasDisponiveis = JogosAll
-                .Select(j => GetJornadaNum(j.CodigoJogo))
-                .Where(n => n.HasValue)
-                .Select(n => n!.Value)
-                .Distinct()
-                .OrderBy(n => n)
-                .ToList();
+                JogosAll = await tTodos ?? new();
 
-            // Filtrar jogos da jornada selecionada (ou todos se não filtrado)
-            var jogosJornada = Jornada.HasValue
-                ? JogosAll.Where(j => GetJornadaNum(j.CodigoJogo) == Jornada.Value).ToList()
-                : JogosAll;
+                // Extrair lista de pares (ano, jornada) disponíveis a partir dos códigos de jogo
+                JornadasDisponiveis = JogosAll
+                    .Select(j => GetJornadaChave(j.CodigoJogo))
+                    .Where(k => k != null)
+                    .Select(k => k!)
+                    .Distinct()
+                    .OrderBy(k => k.Ano).ThenBy(k => k.Numero)
+                    .ToList();
 
-            // Apostas só disponíveis para jogos Agendados (1) e EmCurso (2) na jornada
-            Jogos = jogosJornada.Where(j => j.Estado is 1 or 2).ToList();
+                // Filtrar jogos pelo par (ano, jornada) — ambos têm de estar presentes
+                var jogosJornada = (Ano.HasValue && Jornada.HasValue)
+                    ? JogosAll.Where(j => { var k = GetJornadaChave(j.CodigoJogo); return k?.Ano == Ano.Value && k?.Numero == Jornada.Value; }).ToList()
+                    : JogosAll;
 
-            var ru = await respUser;
-            if (ru.IsSuccessStatusCode)
-                Utilizador = await ru.Content.ReadFromJsonAsync<UtilizadorVm>();
+                // Apostas só disponíveis para jogos Agendados (1) e EmCurso (2) na jornada
+                Jogos = jogosJornada.Where(j => j.Estado is 1 or 2).ToList();
 
-            var todasApostas = await tApost ?? new();
-            UltimasApostas  = todasApostas
-                .OrderByDescending(a => a.DataHora)
-                .Take(6)
-                .ToList();
+                var ru = await respUser;
+                if (ru.IsSuccessStatusCode)
+                    Utilizador = await ru.Content.ReadFromJsonAsync<UtilizadorVm>();
 
-            OddsPorJogo = GerarOdds(Jogos);
-            JornadaHub  = CalcularJornadaHub(jogosJornada, Jornada);
-        }
-        catch
-        {
-            ApiDisponivel = false;
+                var todasApostas = await tApost ?? new();
+                UltimasApostas  = todasApostas
+                    .OrderByDescending(a => a.DataHora)
+                    .Take(6)
+                    .ToList();
+
+                OddsPorJogo = GerarOdds(Jogos);
+                JornadaHub  = CalcularJornadaHub(jogosJornada, Jornada, Ano);
+                return; // sucesso — sair do loop de retry
+            }
+            catch when (attempt < maxRetries - 1)
+            {
+                // falha transitória (API ainda a iniciar); nova tentativa em breve
+            }
+            catch
+            {
+                ApiDisponivel = false;
+            }
         }
     }
 
     // ── Jornada Hub — cálculo do contexto ────────────────────────────────────
 
-    private JornadaHubVm CalcularJornadaHub(List<JogoVm> todos, int? jornadaFiltro = null)
+    private JornadaHubVm CalcularJornadaHub(List<JogoVm> todos, int? jornadaFiltro = null, int? anoFiltro = null)
     {
         var vivos       = todos.Count(j => j.Estado == 2);
         var agendados   = todos.Count(j => j.Estado == 1);
@@ -561,6 +580,10 @@ public class ApostasModel : PageModel
         // Contexto do Live Center complementa apenas se não há filtro e não foi inferida
         else if (jornadaNum == null && _jornadaCtx.Jornada != null)
             jornadaNum = _jornadaCtx.Jornada.Numero;
+
+        // Ano do filtro explícito sobrepõe o inferido (garante época correta quando jornada filtrada)
+        if (anoFiltro.HasValue)
+            ano = anoFiltro.Value;
 
         // Época derivada do ano
         string epoca = ano.HasValue
@@ -634,13 +657,15 @@ public class ApostasModel : PageModel
         };
     }
 
-    // ── Helper: extrair número de jornada do código (FUT-AAAA-JJNN) ──────────
+    // ── Helpers: extrair dados do código de jogo (FUT-AAAA-JJNN) ───────────
 
-    private static int? GetJornadaNum(string codigoJogo)
+    private static JornadaChave? GetJornadaChave(string codigoJogo)
     {
         var parts = codigoJogo.Split('-');
         return parts.Length >= 3 && parts[0] == "FUT" && parts[2].Length >= 2
-               && int.TryParse(parts[2][..2], out var n) ? n : null;
+               && int.TryParse(parts[1], out var a) && int.TryParse(parts[2][..2], out var n)
+               ? new JornadaChave(a, n)
+               : null;
     }
 
     // ── Geração de odds (modelo estático por força relativa) ──────────────────

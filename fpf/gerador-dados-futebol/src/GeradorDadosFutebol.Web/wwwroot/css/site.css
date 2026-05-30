@@ -2538,6 +2538,25 @@ body, .bs-page-wrapper { background: #0c1120; }
   transition: background 0.15s;
 }
 .bs-jornada-sel-all:hover { background: rgba(96,165,250,0.08); text-decoration: none; }
+.bs-jornada-sel-ano-lbl {
+  font-size: 0.56rem;
+  color: #475569;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 0.1rem;
+  align-self: center;
+  white-space: nowrap;
+}
+.bs-jornada-sel-ano-sep {
+  display: inline-block;
+  width: 1px;
+  height: 14px;
+  background: #1e2b42;
+  margin: 0 0.15rem;
+  align-self: center;
+  flex-shrink: 0;
+}
 
 /* ── Banner da jornada ativa (coluna central) ────────────────── */
 .bs-jornada-active {

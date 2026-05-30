@@ -169,6 +169,10 @@
                     {
                         <input type="hidden" name="Jornada" value="@Model.Jornada" />
                     }
+                    @if (Model.Ano.HasValue)
+                    {
+                        <input type="hidden" name="Ano" value="@Model.Ano" />
+                    }
                     <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">ID Utilizador</label>
                     <div class="d-flex gap-1">
                         <input type="number" name="utilizadorId" value="@Model.UtilizadorId"
@@ -187,6 +191,7 @@
                 <form method="post" id="formDeposito">
                     <input type="hidden" asp-for="UtilizadorId" />
                     <input type="hidden" asp-for="Jornada" />
+                    <input type="hidden" asp-for="Ano" />
                     <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">Depositar</label>
                     <div class="d-flex gap-1">
                         <input asp-for="ValorDeposito" id="inputDeposito" type="number" min="1" step="5"
@@ -476,18 +481,31 @@
                 </div>
             </div>
 
-            @* ── Seletor de jornada (só se múltiplas jornadas disponíveis) ── *@
+            @* ── Seletor de jornada (só se múltiplas combinações Ano+Jornada disponíveis) ── *@
             @if (Model.JornadasDisponiveis.Count > 1)
             {
+                var anoGrupos = Model.JornadasDisponiveis.GroupBy(k => k.Ano).OrderBy(g => g.Key).ToList();
+                var multiAno  = anoGrupos.Count > 1;
                 <div class="bs-jornada-selector mb-2">
                     <span class="bs-jornada-sel-label">Jornada:</span>
-                    @foreach (var jNum in Model.JornadasDisponiveis)
+                    @foreach (var grupo in anoGrupos)
                     {
-                        var isActive = Model.Jornada == jNum;
-                        <a href="?utilizadorId=@Model.UtilizadorId&Jornada=@jNum"
-                           class="bs-jornada-sel-chip @(isActive ? "bs-jornada-sel-chip-active" : "")">@jNum</a>
+                        if (multiAno)
+                        {
+                            <span class="bs-jornada-sel-ano-lbl">@grupo.Key</span>
+                        }
+                        @foreach (var jk in grupo.OrderBy(k => k.Numero))
+                        {
+                            var isActive = Model.Jornada == jk.Numero && Model.Ano == jk.Ano;
+                            <a href="?utilizadorId=@Model.UtilizadorId&Jornada=@jk.Numero&Ano=@jk.Ano"
+                               class="bs-jornada-sel-chip @(isActive ? "bs-jornada-sel-chip-active" : "")">@jk.Numero</a>
+                        }
+                        @if (multiAno)
+                        {
+                            <span class="bs-jornada-sel-ano-sep"></span>
+                        }
                     }
-                    @if (Model.Jornada.HasValue)
+                    @if (Model.Jornada.HasValue || Model.Ano.HasValue)
                     {
                         <a href="?utilizadorId=@Model.UtilizadorId" class="bs-jornada-sel-all">Ver todas</a>
                     }
@@ -795,6 +813,7 @@
                                 <input type="hidden" asp-for="TipoAposta"    id="slipTipoAposta" />
                                 <input type="hidden" asp-for="OddMomento"    id="slipOddMomento" />
                                 <input type="hidden" asp-for="Jornada" />
+                                <input type="hidden" asp-for="Ano" />
                                 <label class="bs-ops-label d-block mb-1">Valor (€)</label>
                                 <input asp-for="ValorApostado" id="slipValor"
                                        type="number" min="0.50" step="0.50" placeholder="Ex: 10.00"
@@ -865,6 +884,7 @@
                                 <input type="hidden" asp-for="UtilizadorId" />
                                 <input type="hidden" asp-for="CodigoJogoCancelar" id="hidCancelarJogo" />
                                 <input type="hidden" asp-for="Jornada" />
+                                <input type="hidden" asp-for="Ano" />
                                 <label class="bs-ops-label d-block mb-1" style="font-size:0.62rem;">Selecionar jogo</label>
                                 <select id="selectCancelarJogo" class="form-select form-select-sm mb-2"
                                         style="font-size:0.68rem; background:#0f172a; color:#94a3b8; border-color:#1e2b42;"
@@ -899,6 +919,7 @@
                         <form method="post" id="formSimulador">
                             <input type="hidden" asp-for="UtilizadorId" />
                             <input type="hidden" asp-for="Jornada" />
+                            <input type="hidden" asp-for="Ano" />
                             <div class="mb-2">
                                 <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">Nº Apostas</label>
                                 <div class="bs-sim-presets">
