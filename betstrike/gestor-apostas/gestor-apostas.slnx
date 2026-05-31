@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="gestor-apostas/gestor-apostas.csproj" />
-  <Project Path="GestorApostas.Domain/GestorApostas.Domain.csproj" />
   <Project Path="GestorApostas.Application/GestorApostas.Application.csproj" />
+  <Project Path="GestorApostas.Domain/GestorApostas.Domain.csproj" />
   <Project Path="GestorApostas.Infrastructure/GestorApostas.Infrastructure.csproj" />
+  <Project Path="Workers.ResolucaoApostas/Workers.ResolucaoApostas.csproj" Id="cf87931d-d562-4991-bd7b-e8066b654a38" />
 </Solution>

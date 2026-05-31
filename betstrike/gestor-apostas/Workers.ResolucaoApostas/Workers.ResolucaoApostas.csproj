@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-Workers.ResolucaoApostas-957033a0-74e3-4f51-8d4e-7dad0111865a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestorApostas.Application\GestorApostas.Application.csproj" />
+    <ProjectReference Include="..\GestorApostas.Domain\GestorApostas.Domain.csproj" />
+    <ProjectReference Include="..\GestorApostas.Infrastructure\GestorApostas.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
