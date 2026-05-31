@@ -30,3 +30,8 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ["alertas-service:8080"]
+  
+  - job_name: "worker-resolucao-apostas"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["worker-resolucao-apostas:8080"]
