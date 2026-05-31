@@ -20,6 +20,8 @@ services:
       RabbitMQ__Port: "5672"
       RabbitMQ__UserName: "${RABBITMQ_USER}"
       RabbitMQ__Password: "${RABBITMQ_PASS}"
+      RabbitMQ__ResolverApostas__RetryTtlMs: "10000"
+      RabbitMQ__ResolverApostas__MaxRetries: "3"
       RabbitMQ__VirtualHost: "/"
       
       ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
@@ -144,7 +146,51 @@ services:
         condition: service_started
     networks:
       - backend
-    
+
+  analytics-service:
+    container_name: analytics-service
+    build:
+      context: ./betstrike/analytics-service
+      dockerfile: Dockerfile
+    image: betstrike/analytics-service:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "analytics-service"
+    ports:
+      - "8091:8080"
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - backend
+
+  alertas-service:
+    container_name: alertas-service
+    build:
+      context: ./betstrike/alertas-service
+      dockerfile: Dockerfile
+    image: betstrike/alertas-service:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "alertas-service"
+    ports:
+      - "8092:8080"
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - backend
+
   worker-resolucao-apostas:
     container_name: worker-resolucao-apostas
     build:
@@ -154,13 +200,21 @@ services:
     restart: unless-stopped
     environment:
       DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
       RabbitMQ__HostName: "rabbitmq"
       RabbitMQ__Port: "5672"
       RabbitMQ__UserName: "${RABBITMQ_USER}"
       RabbitMQ__Password: "${RABBITMQ_PASS}"
       RabbitMQ__VirtualHost: "/"
+      RabbitMQ__ResolverApostas__RetryTtlMs: "10000"
+      RabbitMQ__ResolverApostas__MaxRetries: "3"
+
       ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+    ports:
+      - "8093:8080"
     depends_on:
       betstrike-db:
         condition: service_healthy

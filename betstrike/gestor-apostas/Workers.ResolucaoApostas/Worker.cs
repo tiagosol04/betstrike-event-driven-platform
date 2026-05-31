@@ -1,24 +1,31 @@
-using Workers.ResolucaoApostas.Messages;
 using GestorApostas.Application.Services.ResolverApostasJogo;
+using GestorApostas.Infrastructure.Messaging;
+using Prometheus;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
 using Workers.ResolucaoApostas.Messages;
+using Workers.ResolucaoApostas.Metrics;
 
 namespace BetStrike.Workers.ResolucaoApostas;
 
 public sealed class Worker : BackgroundService
 {
-    private const string QueueName = "resolver-apostas-queue";
-
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<Worker> _logger;
 
     private IConnection? _connection;
     private IChannel? _channel;
+
+    private int RetryTtlMs => _configuration.GetValue<int>(
+        "RabbitMQ:ResolverApostas:RetryTtlMs",
+        10_000);
+
+    private int MaxRetries => _configuration.GetValue<int>(
+        "RabbitMQ:ResolverApostas:MaxRetries",
+        3);
 
     public Worker(
         IServiceScopeFactory scopeFactory,
@@ -44,13 +51,10 @@ public sealed class Worker : BackgroundService
         _connection = await factory.CreateConnectionAsync(stoppingToken);
         _channel = await _connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
-        await _channel.QueueDeclareAsync(
-            queue: QueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: null,
-            cancellationToken: stoppingToken);
+        await ResolverApostasRabbitMqTopology.EnsureAsync(
+            _channel,
+            RetryTtlMs,
+            stoppingToken);
 
         await _channel.BasicQosAsync(
             prefetchSize: 0,
@@ -66,14 +70,16 @@ public sealed class Worker : BackgroundService
         };
 
         await _channel.BasicConsumeAsync(
-            queue: QueueName,
+            queue: ResolverApostasRabbitMqTopology.MainQueue,
             autoAck: false,
             consumer: consumer,
             cancellationToken: stoppingToken);
 
         _logger.LogInformation(
-            "Worker de resolução de apostas ativo. Queue={Queue}",
-            QueueName);
+            "Worker de resolução de apostas ativo. Queue={Queue}, RetryQueue={RetryQueue}, DLQ={DLQ}",
+            ResolverApostasRabbitMqTopology.MainQueue,
+            ResolverApostasRabbitMqTopology.RetryQueue,
+            ResolverApostasRabbitMqTopology.DeadLetterQueue);
 
         try
         {
@@ -86,8 +92,8 @@ public sealed class Worker : BackgroundService
     }
 
     private async Task ProcessMessageAsync(
-        BasicDeliverEventArgs ea,
-        CancellationToken cancellationToken)
+    BasicDeliverEventArgs ea,
+    CancellationToken cancellationToken)
     {
         if (_channel is null)
         {
@@ -96,6 +102,10 @@ public sealed class Worker : BackgroundService
 
         try
         {
+            WorkerMetrics.JobsRecebidosTotal.Inc();
+
+            using var duration = WorkerMetrics.JobDurationSeconds.NewTimer();
+
             var json = Encoding.UTF8.GetString(ea.Body.ToArray());
 
             var message = JsonSerializer.Deserialize<ResolverApostasJogoMessage>(
@@ -108,14 +118,27 @@ public sealed class Worker : BackgroundService
             if (message is null || string.IsNullOrWhiteSpace(message.CodigoJogo))
             {
                 _logger.LogWarning(
-                    "Mensagem inválida recebida no worker: {Json}",
+                    "Mensagem inválida recebida no worker. A enviar para DLQ. Json={Json}",
                     json);
 
-                await _channel.BasicNackAsync(
+                WorkerMetrics.JobsFalhadosTotal
+                    .WithLabels("mensagem_invalida")
+                    .Inc();
+
+                await PublishToDeadLetterAsync(
+                    ea,
+                    GetRetryCount(ea.BasicProperties.Headers),
+                    "Mensagem inválida ou sem CodigoJogo.",
+                    CancellationToken.None);
+
+                WorkerMetrics.JobsDlqTotal
+                    .WithLabels("mensagem_invalida")
+                    .Inc();
+
+                await _channel.BasicAckAsync(
                     deliveryTag: ea.DeliveryTag,
                     multiple: false,
-                    requeue: false,
-                    cancellationToken: cancellationToken);
+                    cancellationToken: CancellationToken.None);
 
                 return;
             }
@@ -139,31 +162,176 @@ public sealed class Worker : BackgroundService
                 multiple: false,
                 cancellationToken: cancellationToken);
 
+            WorkerMetrics.JobsProcessadosTotal.Inc();
+
             _logger.LogInformation(
                 "Apostas resolvidas com sucesso para o jogo {CodigoJogo}",
                 message.CodigoJogo);
         }
         catch (Exception ex)
         {
+            var retryCount = GetRetryCount(ea.BasicProperties.Headers);
+
+            WorkerMetrics.JobsFalhadosTotal
+                .WithLabels("erro_processamento")
+                .Inc();
+
             _logger.LogError(
                 ex,
-                "Erro ao resolver apostas. A mensagem será reenviada.");
+                "Erro ao resolver apostas. RetryCount={RetryCount}, DeliveryTag={DeliveryTag}",
+                retryCount,
+                ea.DeliveryTag);
 
-            try
+            if (retryCount >= MaxRetries)
             {
-                await _channel.BasicNackAsync(
+                await PublishToDeadLetterAsync(
+                    ea,
+                    retryCount,
+                    ex.Message,
+                    CancellationToken.None);
+
+                WorkerMetrics.JobsDlqTotal
+                    .WithLabels("max_retries")
+                    .Inc();
+
+                await _channel.BasicAckAsync(
                     deliveryTag: ea.DeliveryTag,
                     multiple: false,
-                    requeue: true,
                     cancellationToken: CancellationToken.None);
-            }
-            catch (Exception nackEx)
-            {
+
                 _logger.LogError(
-                    nackEx,
-                    "Erro ao reenviar mensagem para a fila.");
+                    "Mensagem enviada para DLQ após {RetryCount} tentativas.",
+                    retryCount);
+
+                return;
             }
+
+            await PublishToRetryAsync(
+                ea,
+                retryCount + 1,
+                ex.Message,
+                CancellationToken.None);
+
+            WorkerMetrics.JobsRetryTotal
+                .WithLabels((retryCount + 1).ToString())
+                .Inc();
+
+            await _channel.BasicAckAsync(
+                deliveryTag: ea.DeliveryTag,
+                multiple: false,
+                cancellationToken: CancellationToken.None);
+
+            _logger.LogWarning(
+                "Mensagem enviada para retry. Próxima tentativa={RetryCount}",
+                retryCount + 1);
         }
+    }
+
+    private static int GetRetryCount(
+        IDictionary<string, object?>? headers)
+    {
+        if (headers is null)
+        {
+            return 0;
+        }
+
+        if (!headers.TryGetValue("x-retry-count", out var value) || value is null)
+        {
+            return 0;
+        }
+
+        return value switch
+        {
+            int i => i,
+            long l => (int)l,
+            byte[] bytes when int.TryParse(Encoding.UTF8.GetString(bytes), out var parsed) => parsed,
+            string s when int.TryParse(s, out var parsed) => parsed,
+            _ => 0
+        };
+    }
+
+    private static Dictionary<string, object?> CopyHeaders(
+        IDictionary<string, object?>? source)
+    {
+        var headers = new Dictionary<string, object?>();
+
+        if (source is null)
+        {
+            return headers;
+        }
+
+        foreach (var item in source)
+        {
+            headers[item.Key] = item.Value;
+        }
+
+        return headers;
+    }
+
+    private async Task PublishToRetryAsync(
+        BasicDeliverEventArgs ea,
+        int retryCount,
+        string errorMessage,
+        CancellationToken cancellationToken)
+    {
+        if (_channel is null)
+        {
+            return;
+        }
+
+        var headers = CopyHeaders(ea.BasicProperties.Headers);
+
+        headers["x-retry-count"] = retryCount;
+        headers["x-last-error"] = errorMessage;
+        headers["x-failed-at-utc"] = DateTime.UtcNow.ToString("O");
+
+        var properties = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = ea.BasicProperties.ContentType ?? "application/json",
+            Headers = headers
+        };
+
+        await _channel.BasicPublishAsync(
+            exchange: ResolverApostasRabbitMqTopology.RetryExchange,
+            routingKey: ResolverApostasRabbitMqTopology.RetryRoutingKey,
+            mandatory: false,
+            basicProperties: properties,
+            body: ea.Body,
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task PublishToDeadLetterAsync(
+        BasicDeliverEventArgs ea,
+        int retryCount,
+        string errorMessage,
+        CancellationToken cancellationToken)
+    {
+        if (_channel is null)
+        {
+            return;
+        }
+
+        var headers = CopyHeaders(ea.BasicProperties.Headers);
+
+        headers["x-retry-count"] = retryCount;
+        headers["x-dead-letter-error"] = errorMessage;
+        headers["x-dead-lettered-at-utc"] = DateTime.UtcNow.ToString("O");
+
+        var properties = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = ea.BasicProperties.ContentType ?? "application/json",
+            Headers = headers
+        };
+
+        await _channel.BasicPublishAsync(
+            exchange: ResolverApostasRabbitMqTopology.DeadLetterExchange,
+            routingKey: ResolverApostasRabbitMqTopology.DeadLetterRoutingKey,
+            mandatory: false,
+            basicProperties: properties,
+            body: ea.Body,
+            cancellationToken: cancellationToken);
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

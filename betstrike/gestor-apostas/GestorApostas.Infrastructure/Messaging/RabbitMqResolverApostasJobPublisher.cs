@@ -9,8 +9,6 @@ namespace GestorApostas.Infrastructure.Messaging;
 
 public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPublisher
 {
-    private const string QueueName = "resolver-apostas-queue";
-
     private readonly IConfiguration _configuration;
     private readonly ILogger<RabbitMqResolverApostasJobPublisher> _logger;
 
@@ -33,6 +31,10 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
                 nameof(codigoJogo));
         }
 
+        var retryTtlMs = _configuration.GetValue<int>(
+            "RabbitMQ:ResolverApostas:RetryTtlMs",
+            10_000);
+
         var factory = new ConnectionFactory
         {
             HostName = _configuration["RabbitMQ:HostName"] ?? "localhost",
@@ -45,13 +47,10 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         await using var connection = await factory.CreateConnectionAsync(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        await channel.QueueDeclareAsync(
-            queue: QueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: null,
-            cancellationToken: cancellationToken);
+        await ResolverApostasRabbitMqTopology.EnsureAsync(
+            channel,
+            retryTtlMs,
+            cancellationToken);
 
         var message = new
         {
@@ -65,20 +64,27 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         var properties = new BasicProperties
         {
             Persistent = true,
-            ContentType = "application/json"
+            ContentType = "application/json",
+            Headers = new Dictionary<string, object?>
+            {
+                ["x-retry-count"] = 0,
+                ["x-original-source"] = "gestor-apostas-api",
+                ["x-created-at-utc"] = DateTime.UtcNow.ToString("O")
+            }
         };
 
         await channel.BasicPublishAsync(
-            exchange: string.Empty,
-            routingKey: QueueName,
+            exchange: ResolverApostasRabbitMqTopology.MainExchange,
+            routingKey: ResolverApostasRabbitMqTopology.MainRoutingKey,
             mandatory: false,
             basicProperties: properties,
             body: body,
             cancellationToken: cancellationToken);
 
         _logger.LogInformation(
-            "Job de resolução de apostas publicado no RabbitMQ. Queue={Queue}, CodigoJogo={CodigoJogo}",
-            QueueName,
+            "Job de resolução de apostas publicado no RabbitMQ. Exchange={Exchange}, RoutingKey={RoutingKey}, CodigoJogo={CodigoJogo}",
+            ResolverApostasRabbitMqTopology.MainExchange,
+            ResolverApostasRabbitMqTopology.MainRoutingKey,
             codigoJogo);
     }
 }
