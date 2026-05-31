@@ -1,0 +1,6 @@
+@analytics_service_HostAddress = http://localhost:5036
+
+GET {{analytics_service_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

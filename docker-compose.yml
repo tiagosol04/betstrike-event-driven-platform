@@ -144,6 +144,28 @@ services:
         condition: service_started
     networks:
       - backend
+
+  analytics-service:
+    container_name: analytics-service
+    build:
+      context: ./betstrike/analytics-service
+      dockerfile: Dockerfile
+    image: betstrike/analytics-service:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "analytics-service"
+    ports:
+      - "8091:8080"
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - backend
     
   worker-resolucao-apostas:
     container_name: worker-resolucao-apostas
