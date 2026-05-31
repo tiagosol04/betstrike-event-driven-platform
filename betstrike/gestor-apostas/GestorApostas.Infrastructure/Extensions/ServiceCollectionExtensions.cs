@@ -2,6 +2,7 @@ using GestorApostas.Application.IRepository;
 using GestorApostas.Application.Services.ApostaService;
 using GestorApostas.Application.Services.EstatisticaService;
 using GestorApostas.Application.Services.JogoService;
+using GestorApostas.Application.Services.ResolverApostasJogo;
 using GestorApostas.Application.Services.ResultadoService;
 using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Infrastructure.Data;
@@ -10,6 +11,7 @@ using GestorApostas.Infrastructure.Repositories;
 using GestorApostas.Infrastructure.Repositories.InMemory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using GestorApostas.Application.Messaging;
 
 namespace GestorApostas.Infrastructure.Extensions
 {
@@ -64,6 +66,7 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddScoped<IResultadoService, ResultadoService>();
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
+            services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
 
             return services;
         }
@@ -81,6 +84,8 @@ namespace GestorApostas.Infrastructure.Extensions
             }
 
             services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
+            services.AddSingleton<IResolverApostasJobPublisher, RabbitMqResolverApostasJobPublisher>();
+
             //services.AddHostedService<GameEventConsumerService>();
 
             return services;
@@ -99,6 +104,16 @@ namespace GestorApostas.Infrastructure.Extensions
             }
 
             services.AddHostedService<KafkaGameEventConsumerService>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddGestorApostasWorkerServices(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            services.AddRepositories(configuration);
+            services.AddApplicationServices();
 
             return services;
         }

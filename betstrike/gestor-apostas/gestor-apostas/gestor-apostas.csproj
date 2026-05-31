@@ -9,11 +9,14 @@
 
   <ItemGroup>
 	<PackageReference Include="prometheus-net.AspNetCore" Version="8.2.1" />
+	<PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
 	<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Referencia Infrastructure, que puxa Application e Domain transitivamente -->
+    <ProjectReference Include="..\GestorApostas.Application\GestorApostas.Application.csproj" />
+    <ProjectReference Include="..\GestorApostas.Domain\GestorApostas.Domain.csproj" />
     <ProjectReference Include="..\GestorApostas.Infrastructure\GestorApostas.Infrastructure.csproj" />
   </ItemGroup>
 

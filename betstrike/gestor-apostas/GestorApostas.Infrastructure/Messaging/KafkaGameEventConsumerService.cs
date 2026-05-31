@@ -1,5 +1,5 @@
-﻿using System.Text.Json;
-using Confluent.Kafka;
+﻿using Confluent.Kafka;
+using GestorApostas.Application.Messaging;
 using GestorApostas.Application.Services.JogoService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace GestorApostas.Infrastructure.Messaging;
 
@@ -123,7 +124,9 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
     private async Task ProcessarEventoAsync(JogoEventMessage mensagem)
     {
         using var scope = _scopeFactory.CreateScope();
+
         var jogoService = scope.ServiceProvider.GetRequiredService<IJogoService>();
+        var jobPublisher = scope.ServiceProvider.GetRequiredService<IResolverApostasJobPublisher>();
 
         var tipoEvento = mensagem.TipoEvento?.Trim().ToLowerInvariant();
 
@@ -138,11 +141,13 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
                 break;
 
             case "jogo.finalizado":
-                await ProcessarJogoFinalizadoAsync(jogoService, mensagem);
+                await ProcessarJogoFinalizadoAsync(jogoService, jobPublisher, mensagem);
                 break;
 
             default:
-                _logger.LogWarning("Tipo de evento desconhecido: {TipoEvento}", mensagem.TipoEvento);
+                _logger.LogWarning(
+                    "Tipo de evento desconhecido: {TipoEvento}",
+                    mensagem.TipoEvento);
                 break;
         }
     }
@@ -207,6 +212,7 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
 
     private async Task ProcessarJogoFinalizadoAsync(
         IJogoService jogoService,
+        IResolverApostasJobPublisher jobPublisher,
         JogoEventMessage mensagem)
     {
         await jogoService.AtualizarEstadoResultadoAsync(
@@ -215,6 +221,8 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
             mensagem.GolosCasa,
             mensagem.GolosFora);
 
+        await jobPublisher.PublishAsync(mensagem.CodigoJogo);
+
         BetStrikeMetrics.JogosAtualizados
             .WithLabels(EstadoJogo.Finalizado.ToString())
             .Inc();
@@ -222,7 +230,7 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
         BetStrikeMetrics.ResultadosInseridos.Inc();
 
         _logger.LogInformation(
-            "Jogo finalizado via Kafka: {CodigoJogo}, Resultado={GolosCasa}-{GolosFora}",
+            "Jogo finalizado via Kafka e job de resolução publicado no RabbitMQ. CodigoJogo={CodigoJogo}, Resultado={GolosCasa}-{GolosFora}",
             mensagem.CodigoJogo,
             mensagem.GolosCasa,
             mensagem.GolosFora);
