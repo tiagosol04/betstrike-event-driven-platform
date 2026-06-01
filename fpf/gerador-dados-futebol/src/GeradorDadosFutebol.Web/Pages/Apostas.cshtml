@@ -422,6 +422,15 @@
             </div>
         }
 
+        @* ── Aviso discreto de odds indisponíveis ─────── *@
+        @if (!string.IsNullOrWhiteSpace(Model.AvisoOdds))
+        {
+            <div class="bs-alert bs-alert-info mb-2" role="alert" style="font-size:0.83rem;opacity:0.85;">
+                <span class="bs-alert-icon">⚠</span>
+                <span>@Model.AvisoOdds</span>
+            </div>
+        }
+
         @if (!Model.ApiDisponivel)
         {
             <div class="bs-api-offline">

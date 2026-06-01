@@ -54,6 +54,15 @@ public class OddsJogo
     public decimal Odd2 { get; init; }
 }
 
+// DTO de deserialização da resposta do endpoint /api/odds/lote
+public class OddsApiVm
+{
+    public string  CodigoJogo { get; init; } = "";
+    public decimal OddCasa    { get; init; }
+    public decimal OddEmpate  { get; init; }
+    public decimal OddFora    { get; init; }
+}
+
 public class CriadoVm
 {
     public int    Id       { get; init; }
@@ -147,9 +156,10 @@ public class ApostasModel : PageModel
     public JornadaHubVm?                 JornadaHub          { get; private set; }
     public List<JornadaChave>            JornadasDisponiveis { get; private set; } = new();
     public SimuladorResultadoVm?         ResultadoSimulador  { get; private set; }
-    public bool   ApiDisponivel { get; private set; } = true;
-    public string? Mensagem     { get; private set; }
-    public string  MensagemTipo { get; private set; } = "info";
+    public bool   ApiDisponivel  { get; private set; } = true;
+    public string? Mensagem      { get; private set; }
+    public string  MensagemTipo  { get; private set; } = "info";
+    public string? AvisoOdds     { get; private set; }
 
     // ── GET ───────────────────────────────────────────────────────────────────
 
@@ -364,7 +374,7 @@ public class ApostasModel : PageModel
             return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
         }
 
-        var oddsMap = GerarOdds(jogosElegiveis);
+        var oddsMap = await CarregarOddsAsync(client, jogosElegiveis);
 
         // Pesos de distribuição por modo
         var (w1, wX) = ModoDistribuicao switch
@@ -528,7 +538,10 @@ public class ApostasModel : PageModel
                     .Take(6)
                     .ToList();
 
-                OddsPorJogo = GerarOdds(Jogos);
+                var oddsResult = await CarregarOddsAsync(client, Jogos);
+                OddsPorJogo = oddsResult;
+                if (oddsResult.Count == 0 && Jogos.Count > 0)
+                    AvisoOdds = "Não foi possível carregar odds para alguns jogos.";
                 JornadaHub  = CalcularJornadaHub(jogosJornada, Jornada, Ano);
                 return; // sucesso — sair do loop de retry
             }
@@ -668,7 +681,35 @@ public class ApostasModel : PageModel
                : null;
     }
 
-    // ── Geração de odds (modelo estático por força relativa) ──────────────────
+    // ── Odds via backend (fonte canónica) ────────────────────────────────────
+
+    private static async Task<Dictionary<string, OddsJogo>> CarregarOddsAsync(
+        HttpClient client, List<JogoVm> jogos)
+    {
+        if (jogos.Count == 0) return new();
+        try
+        {
+            var resp = await client.PostAsJsonAsync("api/odds/lote", new
+            {
+                codigosJogo = jogos.Select(j => j.CodigoJogo).ToList()
+            });
+            if (!resp.IsSuccessStatusCode) return new();
+
+            var lista = await resp.Content.ReadFromJsonAsync<List<OddsApiVm>>(
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (lista is null) return new();
+
+            return lista.ToDictionary(
+                o => o.CodigoJogo,
+                o => new OddsJogo { Odd1 = o.OddCasa, OddX = o.OddEmpate, Odd2 = o.OddFora });
+        }
+        catch
+        {
+            return new();
+        }
+    }
+
+    // ── Geração local de odds (mantida como referência; já não é chamada) ─────
 
     private static Dictionary<string, OddsJogo> GerarOdds(List<JogoVm> jogos)
     {
