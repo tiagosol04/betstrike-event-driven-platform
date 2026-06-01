@@ -223,6 +223,44 @@ services:
     networks:
       - backend
 
+  apostadores-simulator:
+    container_name: apostadores-simulator
+    build:
+      context: ./betstrike/apostadores-simulator
+      dockerfile: Dockerfile
+    image: betstrike/apostadores-simulator:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Simulator__Enabled: "true"
+      Simulator__Mode: "Demo"
+      Simulator__BaseUrl: "http://gestor-apostas-api:8080"
+
+      Simulator__NumberOfFakeUsers: "30"
+
+      Simulator__MinDelaySeconds: "1"
+      Simulator__MaxDelaySeconds: "4"
+
+      Simulator__MinStake: "1"
+      Simulator__MaxStake: "50"
+
+      Simulator__MaxBetsPerMinute: "30"
+      Simulator__AllowLiveBets: "true"
+
+      Simulator__Endpoints__Jogos: "/api/jogos"
+      Simulator__Endpoints__Utilizadores: "/api/utilizadores"
+      Simulator__Endpoints__CriarUtilizador: "/api/utilizadores"
+      Simulator__Endpoints__CriarAposta: "/api/apostas"
+    ports:
+      - "8094:8080"
+    depends_on:
+      gestor-apostas-api:
+        condition: service_started
+    networks:
+      - backend
+
   rabbitmq:
     container_name: rabbitmq
     image: rabbitmq:3-management
