@@ -58,5 +58,32 @@ namespace analytics_service.Metrics
                         count: 10),
                     LabelNames = new[] { "tipo_evento" }
                 });
+
+        public static readonly Counter ApostasCriadasTotal = Prometheus.Metrics
+    .CreateCounter(
+        "betstrike_analytics_apostas_criadas_total",
+        "Total de apostas criadas processadas pelo analytics-service.",
+        new CounterConfiguration
+        {
+            LabelNames = new[] { "competicao", "tipo_aposta" }
+        });
+
+        public static readonly Counter VolumeApostadoTotal = Prometheus.Metrics
+            .CreateCounter(
+                "betstrike_analytics_volume_apostado_total",
+                "Volume total apostado processado pelo analytics-service.",
+                new CounterConfiguration
+                {
+                    LabelNames = new[] { "competicao", "codigo_jogo" }
+                });
+
+        public static readonly Counter PremioPotencialTotal = Prometheus.Metrics
+            .CreateCounter(
+                "betstrike_analytics_premio_potencial_total",
+                "Total de prémios potenciais das apostas criadas.",
+                new CounterConfiguration
+                {
+                    LabelNames = new[] { "competicao", "codigo_jogo" }
+                });
     }
 }
