@@ -35,3 +35,8 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets: ["worker-resolucao-apostas:8080"]
+
+  - job_name: "apostadores-simulator"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["apostadores-simulator:8080"]
