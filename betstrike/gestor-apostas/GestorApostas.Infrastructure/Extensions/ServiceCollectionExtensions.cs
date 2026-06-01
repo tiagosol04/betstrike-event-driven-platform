@@ -70,7 +70,6 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddScoped<IOddsService, OddsService>();
             services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
 
-
             return services;
         }
 
