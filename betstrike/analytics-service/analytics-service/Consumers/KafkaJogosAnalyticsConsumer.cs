@@ -27,8 +27,8 @@ namespace analytics_service.Consumers
             _logger = logger;
 
             _bootstrapServers = _configuration["Kafka:BootstrapServers"] ?? "localhost:29092";
-            _topic = _configuration["Kafka:TopicJogos"] ?? "betstrike.jogos.live";
-            _groupId = _configuration["Kafka:GroupId"] ?? "analytics-service";
+            _topic = _configuration["Kafka:Topics:Jogos"] ?? "betstrike.jogos.live";
+            _groupId = _configuration["Kafka:ConsumerGroups:JogosAnalytics"] ?? "analytics-service-jogos";
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
