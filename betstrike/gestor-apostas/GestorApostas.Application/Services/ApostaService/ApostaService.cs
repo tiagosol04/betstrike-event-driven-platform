@@ -1,4 +1,5 @@
 using GestorApostas.Application.IRepository;
+using GestorApostas.Application.Messaging;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
@@ -10,6 +11,7 @@ namespace GestorApostas.Application.Services.ApostaService
         private readonly IApostaRepository _apostaRepo;
         private readonly IJogoRepository _jogoRepo;
         private readonly IUtilizadorRepository _utilizadorRepo;
+        private readonly IApostaEventPublisher _apostaEventPublisher;
 
         // Tipos de aposta válidos
         private static readonly HashSet<string> TiposValidos = new() { "1", "X", "2" };
@@ -17,11 +19,13 @@ namespace GestorApostas.Application.Services.ApostaService
         public ApostaService(
             IApostaRepository apostaRepo,
             IJogoRepository jogoRepo,
-            IUtilizadorRepository utilizadorRepo)
+            IUtilizadorRepository utilizadorRepo,
+            IApostaEventPublisher apostaEventPublisher)
         {
             _apostaRepo = apostaRepo;
             _jogoRepo = jogoRepo;
             _utilizadorRepo = utilizadorRepo;
+            _apostaEventPublisher = apostaEventPublisher;
         }
 
         /// <summary>
@@ -47,30 +51,59 @@ namespace GestorApostas.Application.Services.ApostaService
             }
 
             // 3. Validar tipo de aposta
-            if (!TiposValidos.Contains(aposta.TipoAposta.ToUpper()))
+            aposta.TipoAposta = aposta.TipoAposta.ToUpper();
+
+            if (!TiposValidos.Contains(aposta.TipoAposta))
+            {
                 throw new BusinessRuleException(
                     $"Tipo de aposta inválido: '{aposta.TipoAposta}'. Valores aceites: 1, X, 2");
+            }
 
             // 4. Validar valor apostado
             if (aposta.ValorApostado <= 0)
+            {
                 throw new BusinessRuleException("O valor apostado deve ser maior que zero.");
+            }
 
             // 5. Validar odd
             if (aposta.OddMomento <= 1.0m)
+            {
                 throw new BusinessRuleException("A odd deve ser maior que 1.0.");
+            }
 
             // 6. Validar saldo do utilizador
             var saldo = await _utilizadorRepo.ObterSaldoAsync(aposta.UtilizadorId);
+
             if (saldo < aposta.ValorApostado)
+            {
                 throw new BusinessRuleException(
                     $"Saldo insuficiente. Saldo atual: {saldo:F2}€, Valor apostado: {aposta.ValorApostado:F2}€");
+            }
 
             // 7. Registar data/hora
             aposta.DataHora = DateTime.Now;
             aposta.EstadoAposta = EstadoAposta.Pendente;
 
-            // 8. Persistir a aposta + débito do saldo (a SP faz INSERT + cria transação AP)
-            return await _apostaRepo.InserirAsync(aposta);
+            // 8. Persistir a aposta + débito do saldo
+            var apostaId = await _apostaRepo.InserirAsync(aposta);
+
+            // 9. Publicar evento Kafka aposta.criada
+            var evento = new ApostaCriadaEvent
+            {
+                ApostaId = apostaId,
+                UtilizadorId = aposta.UtilizadorId,
+                CodigoJogo = jogo.CodigoJogo,
+                Competicao = jogo.Competicao,
+                TipoAposta = aposta.TipoAposta,
+                ValorApostado = aposta.ValorApostado,
+                Odd = aposta.OddMomento,
+                PremioPotencial = aposta.ValorApostado * aposta.OddMomento,
+                TimestampUtc = DateTime.UtcNow
+            };
+
+            await _apostaEventPublisher.PublishApostaCriadaAsync(evento);
+
+            return apostaId;
         }
 
         /// <summary>

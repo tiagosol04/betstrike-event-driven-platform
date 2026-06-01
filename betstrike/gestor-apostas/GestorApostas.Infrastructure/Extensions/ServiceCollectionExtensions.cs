@@ -67,8 +67,8 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddScoped<IResultadoService, ResultadoService>();
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
-            services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
             services.AddScoped<IOddsService, OddsService>();
+            services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
 
             return services;
         }
@@ -102,8 +102,11 @@ namespace GestorApostas.Infrastructure.Extensions
 
             if (!kafkaEnabled || string.IsNullOrWhiteSpace(bootstrapServers))
             {
+                services.AddSingleton<IApostaEventPublisher, NullApostaEventPublisher>();
                 return services;
             }
+
+            services.AddSingleton<IApostaEventPublisher, KafkaApostaEventPublisher>();
 
             services.AddHostedService<KafkaGameEventConsumerService>();
 
