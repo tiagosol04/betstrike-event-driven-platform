@@ -187,12 +187,47 @@ public sealed class BettingSimulationWorker : BackgroundService
             return;
         }
 
-        var tipoAposta = _strategy.EscolherTipoAposta(user.Profile);
-        var valor = _strategy.EscolherValor(user.Profile);
+        var odds = await _client.ObterOddsAsync(
+    jogo.CodigoJogo,
+    cancellationToken);
 
-        var odd = _strategy.EscolherOdd(
-            tipoAposta,
-            user.Profile);
+        if (odds is null)
+        {
+            _logger.LogWarning(
+                "Jogo {CodigoJogo} ignorado porque não foi possível obter odds.",
+                jogo.CodigoJogo);
+
+            SimulatorMetrics.ApostasFalhadasTotal
+                .WithLabels("sem_odds")
+                .Inc();
+
+            return;
+        }
+
+        var tipoAposta = _strategy.EscolherTipoApostaComOdds(
+            user.Profile,
+            odds);
+
+        var odd = _strategy.ObterOdd(
+            odds,
+            tipoAposta);
+
+        if (odd <= 1.0m)
+        {
+            _logger.LogWarning(
+                "Jogo {CodigoJogo} ignorado porque a odd para {TipoAposta} é inválida. Odd={Odd}",
+                jogo.CodigoJogo,
+                tipoAposta,
+                odd);
+
+            SimulatorMetrics.ApostasFalhadasTotal
+                .WithLabels("odd_invalida")
+                .Inc();
+
+            return;
+        }
+
+        var valor = _strategy.EscolherValor(user.Profile);
 
         var request = new CriarApostaRequest
         {
@@ -232,5 +267,5 @@ public sealed class BettingSimulationWorker : BackgroundService
             tipoAposta,
             valor,
             odd);
-    }
+        }
 }

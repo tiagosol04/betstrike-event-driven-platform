@@ -28,4 +28,6 @@ public sealed class SimulatorEndpoints
     public string Utilizadores { get; set; } = "/api/utilizadores";
     public string CriarUtilizador { get; set; } = "/api/utilizadores";
     public string CriarAposta { get; set; } = "/api/apostas";
+
+    public string Odds { get; set; } = "/api/jogos/{codigoJogo}/odds";
 }

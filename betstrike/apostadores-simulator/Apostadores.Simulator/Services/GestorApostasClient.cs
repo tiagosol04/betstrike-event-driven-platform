@@ -132,4 +132,29 @@ public sealed class GestorApostasClient
 
         return false;
     }
+
+    public async Task<OddsDto?> ObterOddsAsync(
+    string codigoJogo,
+    CancellationToken cancellationToken)
+    {
+        var endpoint = _options.Endpoints.Odds
+            .Replace("{codigoJogo}", Uri.EscapeDataString(codigoJogo));
+
+        var response = await _httpClient.GetAsync(
+            endpoint,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning(
+                "Falha ao obter odds do jogo {CodigoJogo}. StatusCode={StatusCode}",
+                codigoJogo,
+                response.StatusCode);
+
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<OddsDto>(
+            cancellationToken: cancellationToken);
+    }
 }

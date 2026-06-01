@@ -27,7 +27,7 @@ public sealed class BettingStrategy
             .Where(j => j.Estado == 2)
             .ToList();
 
-        // Mais realista: se houver jogos em curso, há maior probabilidade de apostar neles.
+        // Se houver jogos em curso, aumenta a probabilidade de apostar neles.
         if (emCurso.Count > 0 && Random.Shared.NextDouble() < 0.65)
         {
             return emCurso[Random.Shared.Next(emCurso.Count)];
@@ -77,63 +77,81 @@ public sealed class BettingStrategy
             _options.MaxStake);
     }
 
-    public string EscolherTipoAposta(FakeUserProfile profile)
+    public string EscolherTipoApostaComOdds(
+        FakeUserProfile profile,
+        OddsDto odds)
+    {
+        return profile switch
+        {
+            // Casual: tende a escolher o resultado mais provável, ou seja, a odd mais baixa.
+            FakeUserProfile.Casual => EscolherMaisProvavel(odds),
+
+            // Regular: comportamento misto.
+            FakeUserProfile.Regular => EscolherMisto(odds),
+
+            // Agressivo: tende a procurar maior retorno, ou seja, odd mais alta.
+            FakeUserProfile.Agressivo => EscolherMaisArriscado(odds),
+
+            _ => EscolherMaisProvavel(odds)
+        };
+    }
+
+    public decimal ObterOdd(OddsDto odds, string tipoAposta)
+    {
+        return tipoAposta.ToUpperInvariant() switch
+        {
+            "1" => odds.OddCasa,
+            "X" => odds.OddEmpate,
+            "2" => odds.OddFora,
+            _ => 0
+        };
+    }
+
+    private static string EscolherMaisProvavel(OddsDto odds)
+    {
+        var opcoes = CriarOpcoesOdds(odds);
+
+        return opcoes
+            .OrderBy(o => o.Odd)
+            .First()
+            .Tipo;
+    }
+
+    private static string EscolherMaisArriscado(OddsDto odds)
+    {
+        var opcoes = CriarOpcoesOdds(odds);
+
+        return opcoes
+            .OrderByDescending(o => o.Odd)
+            .First()
+            .Tipo;
+    }
+
+    private static string EscolherMisto(OddsDto odds)
     {
         var roll = Random.Shared.NextDouble();
 
-        return profile switch
+        if (roll < 0.50)
         {
-            FakeUserProfile.Casual => roll switch
-            {
-                < 0.50 => "1",
-                < 0.75 => "X",
-                _ => "2"
-            },
-
-            FakeUserProfile.Regular => roll switch
-            {
-                < 0.45 => "1",
-                < 0.70 => "X",
-                _ => "2"
-            },
-
-            FakeUserProfile.Agressivo => roll switch
-            {
-                < 0.35 => "1",
-                < 0.50 => "X",
-                _ => "2"
-            },
-
-            _ => "1"
-        };
-    }
-
-    public decimal EscolherOdd(
-    string tipoAposta,
-    FakeUserProfile profile)
-    {
-        var odd = tipoAposta switch
-        {
-            "1" => RandomDecimal(1.35m, 2.40m),
-            "X" => RandomDecimal(2.80m, 4.20m),
-            "2" => RandomDecimal(1.80m, 4.00m),
-            _ => RandomDecimal(1.50m, 3.00m)
-        };
-
-        // Apostadores agressivos tendem a aceitar odds mais altas.
-        if (profile == FakeUserProfile.Agressivo)
-        {
-            odd += RandomDecimal(0.20m, 0.80m);
+            return EscolherMaisProvavel(odds);
         }
 
-        return Math.Round(odd, 2);
+        if (roll < 0.75)
+        {
+            return "X";
+        }
+
+        return EscolherMaisArriscado(odds);
     }
 
-    private static decimal RandomDecimal(decimal min, decimal max)
+    private static List<(string Tipo, decimal Odd)> CriarOpcoesOdds(OddsDto odds)
     {
-        var value = (decimal)Random.Shared.NextDouble();
-
-        return min + value * (max - min);
+        return new List<(string Tipo, decimal Odd)>
+        {
+            ("1", odds.OddCasa),
+            ("X", odds.OddEmpate),
+            ("2", odds.OddFora)
+        };
     }
 
     public TimeSpan EscolherDelay()
