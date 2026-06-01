@@ -13,6 +13,7 @@ services:
       Kafka__Enabled: "true"
       Kafka__BootstrapServers: "kafka:9092"
       Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__TopicsApostas: "betstrike.apostas.events"
       Kafka__GroupId: "gestor-apostas"
 
       RabbitMQ__Enabled: "true"
@@ -33,6 +34,12 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-c", "(echo > /dev/tcp/localhost/8080) 2>/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - backend
 
@@ -139,11 +146,14 @@ services:
       ASPNETCORE_URLS: "http://+:8080"
       ASPNETCORE_ENVIRONMENT: Development
       ResultadosApi__BaseUrl: "http://plataforma-resultados-api:8080/"
+      BetStrikeApi__BaseUrl: "http://gestor-apostas-api:8080/"
     ports:
       - "8085:8080"
     depends_on:
       plataforma-resultados-api:
         condition: service_started
+      gestor-apostas-api:
+        condition: service_healthy
     networks:
       - backend
 
@@ -160,6 +170,8 @@ services:
 
       Kafka__BootstrapServers: "kafka:9092"
       Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__TopicsApostas: "betstrike.apostas.events"
+      Kafka__ConsumerGroups__ApostasAnalytics: "analytics-service-apostas"
       Kafka__GroupId: "analytics-service"
     ports:
       - "8091:8080"

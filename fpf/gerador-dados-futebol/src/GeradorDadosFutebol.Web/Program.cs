@@ -21,6 +21,12 @@ builder.Services.AddScoped<ISimulateMatchdayService, SimulateMatchdayService>();
 builder.Services.AddSingleton<ICurrentMatchdayStore, CurrentMatchdayStore>();
 builder.Services.AddSingleton<JornadaAtualContexto>();
 
+builder.Services.AddHttpClient("BetStrikeApi", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["BetStrikeApi:BaseUrl"]!);
+    client.Timeout     = TimeSpan.FromSeconds(10);
+});
+
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
