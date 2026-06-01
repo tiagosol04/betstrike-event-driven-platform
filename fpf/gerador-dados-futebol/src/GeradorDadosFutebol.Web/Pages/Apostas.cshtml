@@ -588,11 +588,10 @@
                         </div>
                         @foreach (var jogo in jogosVivos)
                         {
-                            var odds = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var ov)
-                                ? ov : new OddsJogo { Odd1 = 2.20m, OddX = 3.30m, Odd2 = 3.10m };
-                            var o1v = odds.Odd1.ToString("F2", CultureInfo.InvariantCulture);
-                            var oXv = odds.OddX.ToString("F2", CultureInfo.InvariantCulture);
-                            var o2v = odds.Odd2.ToString("F2", CultureInfo.InvariantCulture);
+                            var temOddsV = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var ov);
+                            var o1v = temOddsV ? ov!.Odd1.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var oXv = temOddsV ? ov!.OddX.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var o2v = temOddsV ? ov!.Odd2.ToString("F2", CultureInfo.InvariantCulture) : null;
                             <div class="bs-market-card-v2 bs-market-card-v2-live">
                                 <div class="bs-market-meta">
                                     <span class="bs-market-comp">🇵🇹 @jogo.Competicao</span>
@@ -635,27 +634,45 @@
                                     </div>
                                 </div>
                                 <div class="bs-market-odds">
-                                    <button type="button" class="bs-odd bs-odd-live"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1v"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">1</span>
-                                        <span class="bs-odd-value">@o1v</span>
-                                    </button>
-                                    <button type="button" class="bs-odd bs-odd-live"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXv"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">X</span>
-                                        <span class="bs-odd-value">@oXv</span>
-                                    </button>
-                                    <button type="button" class="bs-odd bs-odd-live"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2v"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">2</span>
-                                        <span class="bs-odd-value">@o2v</span>
-                                    </button>
+                                    @if (temOddsV)
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1v"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">@o1v</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXv"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">@oXv</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2v"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">@o2v</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                    }
                                 </div>
                             </div>
                         }
@@ -673,11 +690,10 @@
                         </div>
                         @foreach (var jogo in jogosAgendados)
                         {
-                            var odds = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var oa)
-                                ? oa : new OddsJogo { Odd1 = 2.20m, OddX = 3.30m, Odd2 = 3.10m };
-                            var o1a = odds.Odd1.ToString("F2", CultureInfo.InvariantCulture);
-                            var oXa = odds.OddX.ToString("F2", CultureInfo.InvariantCulture);
-                            var o2a = odds.Odd2.ToString("F2", CultureInfo.InvariantCulture);
+                            var temOddsA = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var oa);
+                            var o1a = temOddsA ? oa!.Odd1.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var oXa = temOddsA ? oa!.OddX.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var o2a = temOddsA ? oa!.Odd2.ToString("F2", CultureInfo.InvariantCulture) : null;
                             <div class="bs-market-card-v2">
                                 <div class="bs-market-meta">
                                     <span class="bs-market-comp">🇵🇹 @jogo.Competicao</span>
@@ -706,27 +722,45 @@
                                     </div>
                                 </div>
                                 <div class="bs-market-odds">
-                                    <button type="button" class="bs-odd"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1a"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">1</span>
-                                        <span class="bs-odd-value">@o1a</span>
-                                    </button>
-                                    <button type="button" class="bs-odd"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXa"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">X</span>
-                                        <span class="bs-odd-value">@oXa</span>
-                                    </button>
-                                    <button type="button" class="bs-odd"
-                                            data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2a"
-                                            data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
-                                            onclick="selectOdd(this)">
-                                        <span class="bs-odd-label">2</span>
-                                        <span class="bs-odd-value">@o2a</span>
-                                    </button>
+                                    @if (temOddsA)
+                                    {
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1a"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">@o1a</span>
+                                        </button>
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXa"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">@oXa</span>
+                                        </button>
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2a"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">@o2a</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                    }
                                 </div>
                             </div>
                         }
@@ -1106,14 +1140,13 @@
                         @{ int tRank = 0; }
                         @foreach (var tJogo in topJogos)
                         {
+                            if (!Model.OddsPorJogo.TryGetValue(tJogo.CodigoJogo, out var tO)) { continue; }
                             tRank++;
-                            var tOdds = Model.OddsPorJogo.TryGetValue(tJogo.CodigoJogo, out var tO)
-                                ? tO : new OddsJogo { Odd1 = 2.20m, OddX = 3.30m, Odd2 = 3.10m };
                             <div class="bs-trend-item">
                                 <span class="bs-trend-rank">@tRank</span>
                                 <span class="bs-trend-teams">@(tJogo.EquipaCasa.Split(' ')[0]) vs @(tJogo.EquipaFora.Split(' ')[0])</span>
                                 <span class="bs-trend-tipo">1</span>
-                                <span class="bs-trend-odd">@tOdds.Odd1.ToString("F2", CultureInfo.InvariantCulture)</span>
+                                <span class="bs-trend-odd">@tO.Odd1.ToString("F2", CultureInfo.InvariantCulture)</span>
                             </div>
                         }
                     </div>

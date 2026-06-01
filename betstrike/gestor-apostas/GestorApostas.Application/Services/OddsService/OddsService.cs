@@ -42,11 +42,11 @@ namespace GestorApostas.Application.Services.OddsService
 
             var (baseCasa, baseEmpate, baseFora) = (c - f) switch
             {
-                >= 2 => (1.40m, 4.50m, 7.00m),
+                >= 2 => (1.40m, 4.35m, 6.00m),
                 1    => (1.75m, 3.80m, 4.50m),
                 0    => (2.20m, 3.30m, 3.10m),
                 -1   => (4.50m, 3.80m, 1.75m),
-                _    => (7.00m, 4.50m, 1.40m)
+                _    => (6.00m, 4.35m, 1.40m)
             };
 
             // Seed determinístico: mesma chamada → mesmas odds
@@ -58,10 +58,15 @@ namespace GestorApostas.Application.Services.OddsService
 
                 var rng = new Random(seed);
 
-                decimal Vary(decimal odd) =>
-                    Math.Max(1.01m, Math.Round(odd + (decimal)(rng.NextDouble() * 0.30 - 0.15), 2));
+                // Limites: casa e fora máx 6.00, empate máx 4.50, mínimo 1.01
+                decimal Vary(decimal odd, decimal max) =>
+                    Math.Max(1.01m, Math.Min(max, Math.Round(odd + (decimal)(rng.NextDouble() * 0.30 - 0.15), 2)));
 
-                return new OddsCalculada(codigoJogo, Vary(baseCasa), Vary(baseEmpate), Vary(baseFora));
+                return new OddsCalculada(
+                    codigoJogo,
+                    Vary(baseCasa,   6.00m),
+                    Vary(baseEmpate, 4.50m),
+                    Vary(baseFora,   6.00m));
             }
         }
     }

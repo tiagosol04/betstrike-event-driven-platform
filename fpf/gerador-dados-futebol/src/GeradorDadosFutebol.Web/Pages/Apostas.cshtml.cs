@@ -376,6 +376,14 @@ public class ApostasModel : PageModel
 
         var oddsMap = await CarregarOddsAsync(client, jogosElegiveis);
 
+        var jogosComOdds = jogosElegiveis.Where(j => oddsMap.ContainsKey(j.CodigoJogo)).ToList();
+        if (jogosComOdds.Count == 0)
+        {
+            TempData["Mensagem"]     = "Não foi possível obter odds para os jogos selecionados.";
+            TempData["MensagemTipo"] = "error";
+            return RedirectToPage(new { utilizadorId = UtilizadorId, Jornada, Ano });
+        }
+
         // Pesos de distribuição por modo
         var (w1, wX) = ModoDistribuicao switch
         {
@@ -394,14 +402,12 @@ public class ApostasModel : PageModel
 
         for (var i = 0; i < numApostas; i++)
         {
-            var jogo = jogosElegiveis[rng.Next(jogosElegiveis.Count)];
+            var jogo = jogosComOdds[rng.Next(jogosComOdds.Count)];
             var r    = rng.Next(100);
             var tipo = r < w1 ? "1" : r < w1 + wX ? "X" : "2";
             var val  = Math.Round(vMin + (decimal)(rng.NextDouble() * (double)(vMax - vMin)), 2);
 
-            if (!oddsMap.TryGetValue(jogo.CodigoJogo, out var o))
-                o = new OddsJogo { Odd1 = 2.20m, OddX = 3.30m, Odd2 = 3.10m };
-
+            var o   = oddsMap[jogo.CodigoJogo];
             var odd = tipo == "1" ? o.Odd1 : tipo == "X" ? o.OddX : o.Odd2;
 
             try
@@ -709,29 +715,4 @@ public class ApostasModel : PageModel
         }
     }
 
-    // ── Geração local de odds (mantida como referência; já não é chamada) ─────
-
-    private static Dictionary<string, OddsJogo> GerarOdds(List<JogoVm> jogos)
-    {
-        var fortes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Benfica", "Porto", "Sporting" };
-        var medios = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Braga", "Vitória SC", "Boavista" };
-
-        return jogos.ToDictionary(
-            j => j.CodigoJogo,
-            j =>
-            {
-                int c = fortes.Contains(j.EquipaCasa) ? 3 : medios.Contains(j.EquipaCasa) ? 2 : 1;
-                int f = fortes.Contains(j.EquipaFora) ? 3 : medios.Contains(j.EquipaFora) ? 2 : 1;
-                return (c - f) switch
-                {
-                    >= 2 => new OddsJogo { Odd1 = 1.40m, OddX = 4.50m, Odd2 = 7.00m },
-                    1    => new OddsJogo { Odd1 = 1.75m, OddX = 3.80m, Odd2 = 4.50m },
-                    0    => new OddsJogo { Odd1 = 2.20m, OddX = 3.30m, Odd2 = 3.10m },
-                    -1   => new OddsJogo { Odd1 = 4.50m, OddX = 3.80m, Odd2 = 1.75m },
-                    _    => new OddsJogo { Odd1 = 7.00m, OddX = 4.50m, Odd2 = 1.40m }
-                };
-            });
-    }
 }
