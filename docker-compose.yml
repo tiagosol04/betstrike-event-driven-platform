@@ -169,10 +169,13 @@ services:
       ASPNETCORE_URLS: "http://+:8080"
 
       Kafka__BootstrapServers: "kafka:9092"
-      Kafka__TopicJogos: "betstrike.jogos.live"
-      Kafka__TopicsApostas: "betstrike.apostas.events"
+
+      Kafka__Topics__Jogos: "betstrike.jogos.live"
+      Kafka__Topics__Apostas: "betstrike.apostas.events"
+
+      Kafka__ConsumerGroups__JogosAnalytics: "analytics-service-jogos"
       Kafka__ConsumerGroups__ApostasAnalytics: "analytics-service-apostas"
-      Kafka__GroupId: "analytics-service"
+
     ports:
       - "8091:8080"
     depends_on:

@@ -25,9 +25,12 @@ public sealed class KafkaApostasAnalyticsConsumer : BackgroundService
 
     private void Consume(CancellationToken stoppingToken)
     {
-        var bootstrapServers = _configuration["Kafka:BootstrapServers"] ?? "kafka:9092";
-        var topic = _configuration["Kafka:Topics:Apostas"] ?? "betstrike.apostas.events";
-        var groupId = _configuration["Kafka:ConsumerGroups:ApostasAnalytics"] ?? "analytics-service-apostas";
+        var bootstrapServers = _configuration["Kafka:BootstrapServers"] 
+            ?? "kafka:9092";
+        var topic = _configuration["Kafka:Topics:Apostas"]
+            ?? "betstrike.apostas.events";
+        var groupId = _configuration["Kafka:ConsumerGroups:ApostasAnalytics"]
+            ?? "analytics-service-apostas";
 
         var config = new ConsumerConfig
         {
