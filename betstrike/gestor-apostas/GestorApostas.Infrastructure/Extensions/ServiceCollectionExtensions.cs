@@ -100,8 +100,11 @@ namespace GestorApostas.Infrastructure.Extensions
 
             if (!kafkaEnabled || string.IsNullOrWhiteSpace(bootstrapServers))
             {
+                services.AddSingleton<IApostaEventPublisher, NullApostaEventPublisher>();
                 return services;
             }
+
+            services.AddSingleton<IApostaEventPublisher, KafkaApostaEventPublisher>();
 
             services.AddHostedService<KafkaGameEventConsumerService>();
 

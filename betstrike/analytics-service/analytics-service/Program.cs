@@ -7,6 +7,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddHostedService<KafkaJogosAnalyticsConsumer>();
+builder.Services.AddHostedService<KafkaApostasAnalyticsConsumer>();
 
 var app = builder.Build();
 
