@@ -3,6 +3,7 @@ using GestorApostas.Application.Services.ApostaService;
 using GestorApostas.Application.Services.EstatisticaService;
 using GestorApostas.Application.Services.JogoService;
 using GestorApostas.Application.Services.OddsService;
+using GestorApostas.Application.Services.ResolverApostasJogo;
 using GestorApostas.Application.Services.ResultadoService;
 using GestorApostas.Application.Services.UtilizadorService;
 using GestorApostas.Infrastructure.Data;
@@ -11,6 +12,7 @@ using GestorApostas.Infrastructure.Repositories;
 using GestorApostas.Infrastructure.Repositories.InMemory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using GestorApostas.Application.Messaging;
 
 namespace GestorApostas.Infrastructure.Extensions
 {
@@ -25,6 +27,7 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddRepositories(configuration);
             services.AddApplicationServices();
             services.AddRabbitMqMessaging(configuration);
+            services.AddKafkaMessaging(configuration);
 
             return services;
         }
@@ -65,6 +68,8 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
             services.AddScoped<IOddsService, OddsService>();
+            services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
+
 
             return services;
         }
@@ -82,7 +87,36 @@ namespace GestorApostas.Infrastructure.Extensions
             }
 
             services.AddSingleton<IRabbitMqConnection, RabbitMqConnection>();
-            services.AddHostedService<GameEventConsumerService>();
+            services.AddSingleton<IResolverApostasJobPublisher, RabbitMqResolverApostasJobPublisher>();
+
+            //services.AddHostedService<GameEventConsumerService>();
+
+            return services;
+        }
+
+        private static IServiceCollection AddKafkaMessaging(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            var kafkaEnabled = configuration.GetValue<bool>("Kafka:Enabled");
+            var bootstrapServers = configuration["Kafka:BootstrapServers"];
+
+            if (!kafkaEnabled || string.IsNullOrWhiteSpace(bootstrapServers))
+            {
+                return services;
+            }
+
+            services.AddHostedService<KafkaGameEventConsumerService>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddGestorApostasWorkerServices(
+            this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            services.AddRepositories(configuration);
+            services.AddApplicationServices();
 
             return services;
         }

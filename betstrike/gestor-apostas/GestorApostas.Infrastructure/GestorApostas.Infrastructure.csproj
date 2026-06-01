@@ -8,11 +8,12 @@
 
 	<ItemGroup>
 		<!-- Dapper para acesso a Stored Procedures (usado quando BD estiver pronta) -->
+		<PackageReference Include="Confluent.Kafka" Version="2.14.0" />
 		<PackageReference Include="Dapper" Version="2.1.66" />
 		<!-- Driver SQL Server -->
 		<PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
 		<!-- RabbitMQ client para consumir eventos de jogos -->
-		<PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
+		<PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
 		<!-- Prometheus para métricas custom de negócio -->
 		<PackageReference Include="prometheus-net" Version="8.2.1" />
 	</ItemGroup>
@@ -24,6 +25,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\GestorApostas.Application\GestorApostas.Application.csproj" />
+		<ProjectReference Include="..\GestorApostas.Domain\GestorApostas.Domain.csproj" />
 	</ItemGroup>
 
 </Project>

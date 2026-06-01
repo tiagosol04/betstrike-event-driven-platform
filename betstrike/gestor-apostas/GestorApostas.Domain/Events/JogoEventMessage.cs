@@ -41,5 +41,10 @@ namespace GestorApostas.Domain.Events
 
         /// <summary>Timestamp de quando o evento foi gerado</summary>
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+
+        //KAFKA
+        public Guid EventId { get; set; }
+        public int EventVersion { get; set; }
+        public string Source { get; set; } = string.Empty;
     }
 }
