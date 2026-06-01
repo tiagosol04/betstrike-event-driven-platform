@@ -9,12 +9,21 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__Enabled: "true"
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "gestor-apostas"
+
       RabbitMQ__Enabled: "true"
       RabbitMQ__HostName: "rabbitmq"
       RabbitMQ__Port: "5672"
       RabbitMQ__UserName: "${RABBITMQ_USER}"
       RabbitMQ__Password: "${RABBITMQ_PASS}"
+      RabbitMQ__ResolverApostas__RetryTtlMs: "10000"
+      RabbitMQ__ResolverApostas__MaxRetries: "3"
       RabbitMQ__VirtualHost: "/"
+      
       ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
     ports:
@@ -67,6 +76,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
       ConnectionStrings__DefaultConnection: "Server=plataforma-resultados-db,1433;Database=ResultadosDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      
       RabbitMQ__HostName: "rabbitmq"
       RabbitMQ__Port: "5672"
       RabbitMQ__UserName: "${RABBITMQ_USER}"
@@ -143,6 +156,82 @@ services:
     networks:
       - backend
 
+  analytics-service:
+    container_name: analytics-service
+    build:
+      context: ./betstrike/analytics-service
+      dockerfile: Dockerfile
+    image: betstrike/analytics-service:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "analytics-service"
+    ports:
+      - "8091:8080"
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - backend
+
+  alertas-service:
+    container_name: alertas-service
+    build:
+      context: ./betstrike/alertas-service
+      dockerfile: Dockerfile
+    image: betstrike/alertas-service:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      Kafka__BootstrapServers: "kafka:9092"
+      Kafka__TopicJogos: "betstrike.jogos.live"
+      Kafka__GroupId: "alertas-service"
+    ports:
+      - "8092:8080"
+    depends_on:
+      kafka:
+        condition: service_started
+    networks:
+      - backend
+
+  worker-resolucao-apostas:
+    container_name: worker-resolucao-apostas
+    build:
+      context: ./betstrike/gestor-apostas
+      dockerfile: Workers.ResolucaoApostas/Dockerfile
+    image: betstrike/worker-resolucao-apostas:local
+    restart: unless-stopped
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://+:8080"
+
+      RabbitMQ__HostName: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: "${RABBITMQ_USER}"
+      RabbitMQ__Password: "${RABBITMQ_PASS}"
+      RabbitMQ__VirtualHost: "/"
+      RabbitMQ__ResolverApostas__RetryTtlMs: "10000"
+      RabbitMQ__ResolverApostas__MaxRetries: "3"
+
+      ConnectionStrings__ApostasDB: "Server=betstrike-db,1433;Database=Apostas;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__PagamentosDB: "Server=betstrike-db,1433;Database=Pagamentos;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+    ports:
+      - "8093:8080"
+    depends_on:
+      betstrike-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    networks:
+      - backend
+
   rabbitmq:
     container_name: rabbitmq
     image: rabbitmq:3-management
@@ -155,6 +244,50 @@ services:
       - "15672:15672"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - backend
+
+  zookeeper:
+    container_name: zookeeper
+    image: confluentinc/cp-zookeeper:7.6.1
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - backend
+
+  kafka:
+    container_name: kafka
+    image: confluentinc/cp-kafka:7.6.1
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENERS: "PLAINTEXT://kafka:9092,PLAINTEXT_HOST://0.0.0.0:29092"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - backend
+
+  kafka-ui:
+    container_name: kafka-ui
+    image: provectuslabs/kafka-ui:latest
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    ports:
+      - "8089:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: betstrike-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
     networks:
       - backend
 

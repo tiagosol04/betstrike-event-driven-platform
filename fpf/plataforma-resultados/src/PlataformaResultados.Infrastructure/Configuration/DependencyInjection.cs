@@ -22,16 +22,17 @@ public static class DependencyInjection
 
         services.AddScoped<IGameRepository, GameRepository>();
 
-        services.AddSingleton<IConnectionFactory>(_ =>
-            new ConnectionFactory
-            {
-                HostName = configuration["RabbitMq:HostName"] ?? "localhost",
-                Port = int.TryParse(configuration["RabbitMq:Port"], out var port) ? port : 5672,
-                UserName = configuration["RabbitMq:UserName"] ?? "guest",
-                Password = configuration["RabbitMq:Password"] ?? "guest"
-            });
+        //services.AddSingleton<IConnectionFactory>(_ =>
+        //    new ConnectionFactory
+        //    {
+        //        HostName = configuration["RabbitMq:HostName"] ?? "localhost",
+        //        Port = int.TryParse(configuration["RabbitMq:Port"], out var port) ? port : 5672,
+        //        UserName = configuration["RabbitMq:UserName"] ?? "guest",
+        //        Password = configuration["RabbitMq:Password"] ?? "guest"
+        //    });
 
-        services.AddScoped<IGameEventPublisher, RabbitMqGameEventPublisher>();
+        //services.AddScoped<IGameEventPublisher, RabbitMqGameEventPublisher>();
+        services.AddSingleton<IGameEventPublisher, KafkaGameEventPublisher>();
 
         return services;
     }
