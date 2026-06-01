@@ -2,6 +2,7 @@ using GestorApostas.Application.IRepository;
 using GestorApostas.Application.Services.ApostaService;
 using GestorApostas.Application.Services.EstatisticaService;
 using GestorApostas.Application.Services.JogoService;
+using GestorApostas.Application.Services.OddsService;
 using GestorApostas.Application.Services.ResolverApostasJogo;
 using GestorApostas.Application.Services.ResultadoService;
 using GestorApostas.Application.Services.UtilizadorService;
@@ -66,7 +67,9 @@ namespace GestorApostas.Infrastructure.Extensions
             services.AddScoped<IResultadoService, ResultadoService>();
             services.AddScoped<IUtilizadorService, UtilizadorService>();
             services.AddScoped<IEstatisticaService, EstatisticaService>();
+            services.AddScoped<IOddsService, OddsService>();
             services.AddScoped<IResolverApostasJogo, ResolverApostasJogo>();
+
 
             return services;
         }

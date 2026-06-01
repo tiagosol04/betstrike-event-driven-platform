@@ -4,8 +4,10 @@ using GestorApostas.Domain.Exceptions;
 using GestorApostas.Infrastructure.Metrics;
 using gestor_apostas.Dtos.Common;
 using gestor_apostas.Dtos.Jogos;
+using gestor_apostas.Dtos.Odds;
 using Microsoft.AspNetCore.Mvc;
 using GestorApostas.Application.Services.JogoService;
+using GestorApostas.Application.Services.OddsService;
 
 namespace gestor_apostas.Controllers
 {
@@ -13,11 +15,13 @@ namespace gestor_apostas.Controllers
     [Route("api/[controller]")]
     public class JogosController : ControllerBase
     {
-        private readonly IJogoService _jogoService;
+        private readonly IJogoService  _jogoService;
+        private readonly IOddsService  _oddsService;
 
-        public JogosController(IJogoService jogoService)
+        public JogosController(IJogoService jogoService, IOddsService oddsService)
         {
             _jogoService = jogoService;
+            _oddsService = oddsService;
         }
 
         /// <summary>
@@ -129,6 +133,27 @@ namespace gestor_apostas.Controllers
                 return Ok(response);
             }
             catch (NotFoundException ex) { return NotFound(new ErrorResponse(404, ex.Message)); }
+        }
+
+        /// <summary>
+        /// GET /api/jogos/{codigoJogo}/odds
+        /// Devolve as odds de vitória casa, empate e vitória fora para um jogo.
+        /// As odds são determinísticas: a mesma chamada devolve sempre os mesmos valores.
+        /// </summary>
+        [HttpGet("{codigoJogo}/odds")]
+        public async Task<IActionResult> ObterOdds(string codigoJogo)
+        {
+            var odds = await _oddsService.ObterOddsAsync(codigoJogo);
+            if (odds is null)
+                return NotFound(new ErrorResponse(404, "Jogo não encontrado."));
+
+            return Ok(new OddsResponse
+            {
+                CodigoJogo = odds.CodigoJogo,
+                OddCasa    = odds.OddCasa,
+                OddEmpate  = odds.OddEmpate,
+                OddFora    = odds.OddFora
+            });
         }
 
         /// <summary>
