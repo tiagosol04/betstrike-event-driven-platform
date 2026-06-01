@@ -1,3 +1,4 @@
+using Apostadores.Simulator.Endpoints;
 using Apostadores.Simulator.Services;
 using Prometheus;
 
@@ -11,17 +12,13 @@ builder.Services.AddHttpClient<GestorApostasClient>();
 builder.Services.AddSingleton<FakeUserFactory>();
 builder.Services.AddSingleton<BettingStrategy>();
 builder.Services.AddSingleton<SimpleRateLimiter>();
+builder.Services.AddSingleton<SimulationControl>();
 
 builder.Services.AddHostedService<BettingSimulationWorker>();
 
 var app = builder.Build();
 
-app.MapGet("/health", () => Results.Ok(new
-{
-    status = "healthy",
-    service = "apostadores-simulator",
-    timestamp = DateTime.UtcNow
-}));
+app.MapSimulatorEndpoints();
 
 app.MapMetrics("/metrics");
 

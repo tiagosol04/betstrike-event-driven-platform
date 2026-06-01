@@ -3,6 +3,8 @@
 public sealed class SimulatorOptions
 {
     public bool Enabled { get; set; } = true;
+
+    public bool AutoMode { get; set; } = true;
     public string Mode { get; set; } = "Demo";
 
     public string BaseUrl { get; set; } = "http://localhost:8081";
@@ -28,6 +30,5 @@ public sealed class SimulatorEndpoints
     public string Utilizadores { get; set; } = "/api/utilizadores";
     public string CriarUtilizador { get; set; } = "/api/utilizadores";
     public string CriarAposta { get; set; } = "/api/apostas";
-
-    public string Odds { get; set; } = "/api/jogos/{codigoJogo}/odds";
+    public string Odds { get; set; } = "/api/Odds?codigoJogo={codigoJogo}";
 }

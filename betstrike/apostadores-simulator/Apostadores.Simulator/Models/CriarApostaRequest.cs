@@ -6,5 +6,5 @@ public sealed class CriarApostaRequest
     public string CodigoJogo { get; set; } = string.Empty;
     public string TipoAposta { get; set; } = string.Empty;
     public decimal ValorApostado { get; set; }
-    public decimal Odd { get; set; }
+    public decimal OddMomento { get; set; }
 }

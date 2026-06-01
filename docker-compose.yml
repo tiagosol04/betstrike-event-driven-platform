@@ -247,6 +247,7 @@ services:
       ASPNETCORE_URLS: "http://+:8080"
 
       Simulator__Enabled: "true"
+      Simulator__AutoMode: "false"
       Simulator__Mode: "Demo"
       Simulator__BaseUrl: "http://gestor-apostas-api:8080"
 
@@ -265,7 +266,7 @@ services:
       Simulator__Endpoints__Utilizadores: "/api/utilizadores"
       Simulator__Endpoints__CriarUtilizador: "/api/utilizadores"
       Simulator__Endpoints__CriarAposta: "/api/apostas"
-      Simulator__Endpoints__Odds: "/api/jogos/{codigoJogo}/odds"
+      Simulator__Endpoints__Odds: "/api/Odds?codigoJogo={codigoJogo}"
     ports:
       - "8094:8080"
     depends_on:

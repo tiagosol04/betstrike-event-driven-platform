@@ -11,6 +11,7 @@ public sealed class BettingSimulationWorker : BackgroundService
     private readonly BettingStrategy _strategy;
     private readonly SimpleRateLimiter _rateLimiter;
     private readonly SimulatorOptions _options;
+    private readonly SimulationControl _simulationControl;
     private readonly ILogger<BettingSimulationWorker> _logger;
 
     private readonly List<FakeUser> _fakeUsers = new();
@@ -20,6 +21,7 @@ public sealed class BettingSimulationWorker : BackgroundService
         FakeUserFactory fakeUserFactory,
         BettingStrategy strategy,
         SimpleRateLimiter rateLimiter,
+        SimulationControl simulationControl,
         IOptions<SimulatorOptions> options,
         ILogger<BettingSimulationWorker> logger)
     {
@@ -29,6 +31,7 @@ public sealed class BettingSimulationWorker : BackgroundService
         _rateLimiter = rateLimiter;
         _options = options.Value;
         _logger = logger;
+        _simulationControl = simulationControl;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -52,6 +55,26 @@ public sealed class BettingSimulationWorker : BackgroundService
         {
             try
             {
+                if (_simulationControl.TryReservarUmaAposta())
+                {
+                    await SimularApostaAsync(stoppingToken);
+
+                    await Task.Delay(
+                        TimeSpan.FromMilliseconds(300),
+                        stoppingToken);
+
+                    continue;
+                }
+
+                if (!_options.AutoMode)
+                {
+                    await Task.Delay(
+                        TimeSpan.FromMilliseconds(500),
+                        stoppingToken);
+
+                    continue;
+                }
+
                 if (!_rateLimiter.CanExecute(_options.MaxBetsPerMinute))
                 {
                     _logger.LogInformation(
@@ -135,9 +158,13 @@ public sealed class BettingSimulationWorker : BackgroundService
             _fakeUsers.Add(new FakeUser
             {
                 UtilizadorId = createdUser.Id,
-                Nome = createdUser.Nome,
-                Email = createdUser.Email,
-                Profile = FakeUserFactory.GetProfileFromName(createdUser.Nome)
+                Nome = string.IsNullOrWhiteSpace(createdUser.Nome)
+                    ? request.Nome
+                    : createdUser.Nome,
+                Email = string.IsNullOrWhiteSpace(createdUser.Email)
+                    ? request.Email
+                    : createdUser.Email,
+                Profile = FakeUserFactory.GetProfileFromName(request.Nome)
             });
         }
 
@@ -235,7 +262,7 @@ public sealed class BettingSimulationWorker : BackgroundService
             CodigoJogo = jogo.CodigoJogo,
             TipoAposta = tipoAposta,
             ValorApostado = valor,
-            Odd = odd
+            OddMomento = odd
         };
 
         SimulatorMetrics.ApostasTentadasTotal.Inc();
