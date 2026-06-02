@@ -1,0 +1,284 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: BetStrike Demo Rules
+    folder: BetStrike Alerts
+    interval: 30s
+    rules:
+
+      - uid: betstrike-dlq-rule-01
+        title: "BetStrike - DLQ Detetada"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              expr: "sum(increase(betstrike_worker_resolucao_jobs_dlq_total[1m]))"
+              instant: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          sistema: betstrike
+          componente: grafana-alerting
+          severity: warning
+        annotations:
+          summary: "DLQ detetada no worker de resolucao de apostas"
+          description: "Dispara quando uma mensagem e enviada para a DLQ do worker de resolucao de apostas."
+        isPaused: false
+
+      - uid: betstrike-retry-rule-01
+        title: "BetStrike - Retry de Mensagens"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              expr: "sum(increase(betstrike_worker_resolucao_jobs_retry_total[1m]))"
+              instant: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          sistema: betstrike
+          componente: grafana-alerting
+          severity: warning
+        annotations:
+          summary: "Retry de mensagens detetado no worker"
+          description: "Dispara quando o worker envia mensagens para retry."
+        isPaused: false
+
+      - uid: betstrike-apostas-pico-01
+        title: "BetStrike - Pico de Apostas"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              expr: "sum(rate(betstrike_analytics_apostas_criadas_total[1m]))"
+              instant: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          sistema: betstrike
+          componente: grafana-alerting
+          severity: warning
+        annotations:
+          summary: "Pico de criacao de apostas detetado"
+          description: "Dispara quando ha um pico de criacao de apostas (taxa > 5 por segundo)."
+        isPaused: false
+
+      - uid: betstrike-alertas-gerados-01
+        title: "BetStrike - Alertas Gerados"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: PBFA97CFB590B2093
+            model:
+              datasource:
+                type: prometheus
+                uid: PBFA97CFB590B2093
+              expr: "sum(increase(betstrike_alertas_gerados_total[1m]))"
+              instant: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: A
+              reducer: last
+              refId: B
+              type: reduce
+          - refId: C
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: "__expr__"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                name: Expression
+                type: __expr__
+                uid: __expr__
+              expression: B
+              refId: C
+              type: threshold
+        noDataState: NoData
+        execErrState: Error
+        for: 0s
+        labels:
+          sistema: betstrike
+          componente: grafana-alerting
+          severity: warning
+        annotations:
+          summary: "Alertas gerados pelo alertas-service"
+          description: "Dispara quando o alertas-service gera alertas de negocio."
+        isPaused: false

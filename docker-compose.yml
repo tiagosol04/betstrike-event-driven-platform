@@ -387,6 +387,9 @@ services:
       - ./observability/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
       - ./observability/grafana/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/dashboard-provider.yml:ro
       - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - ./observability/grafana/alerting/contact-points.yml:/etc/grafana/provisioning/alerting/contact-points.yml:ro
+      - ./observability/grafana/alerting/notification-policies.yml:/etc/grafana/provisioning/alerting/notification-policies.yml:ro
+      - ./observability/grafana/alerting/alert-rules.yml:/etc/grafana/provisioning/alerting/alert-rules.yml:ro
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus
