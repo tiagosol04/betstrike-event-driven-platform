@@ -10,7 +10,7 @@ do
   sleep 2
 done
 
-echo "SQL Server aceitou ligação. A aguardar estabilização completa..."
+echo "SQL Server aceitou ligaÃ§Ã£o. A aguardar estabilizaÃ§Ã£o completa..."
 sleep 15
 
 echo "A executar scripts da base de dados..."
@@ -20,12 +20,12 @@ echo "A executar scripts da base de dados..."
 
 echo "A aguardar que as bases Apostas e Pagamentos fiquem ONLINE..."
 
-until /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SET NOCOUNT ON; IF DB_ID('Apostas') IS NOT NULL AND DATABASEPROPERTYEX('Apostas','Status') = 'ONLINE' SELECT 1 ELSE RAISERROR('Apostas ainda não está ONLINE',16,1)" > /dev/null 2>&1
+until /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SET NOCOUNT ON; IF DB_ID('Apostas') IS NOT NULL AND DATABASEPROPERTYEX('Apostas','Status') = 'ONLINE' SELECT 1 ELSE RAISERROR('Apostas ainda nÃ£o estÃ¡ ONLINE',16,1)" > /dev/null 2>&1
 do
   sleep 2
 done
 
-until /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SET NOCOUNT ON; IF DB_ID('Pagamentos') IS NOT NULL AND DATABASEPROPERTYEX('Pagamentos','Status') = 'ONLINE' SELECT 1 ELSE RAISERROR('Pagamentos ainda não está ONLINE',16,1)" > /dev/null 2>&1
+until /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SET NOCOUNT ON; IF DB_ID('Pagamentos') IS NOT NULL AND DATABASEPROPERTYEX('Pagamentos','Status') = 'ONLINE' SELECT 1 ELSE RAISERROR('Pagamentos ainda nÃ£o estÃ¡ ONLINE',16,1)" > /dev/null 2>&1
 do
   sleep 2
 done
@@ -37,6 +37,6 @@ echo "Bases online. A executar procedures, trigger e seed..."
 /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/05_DadosTeste.sql
 /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/08_Multiplas.sql
 
-echo "Inicialização da base de dados concluída."
+echo "InicializaÃ§Ã£o da base de dados concluÃ­da."
 
 wait
