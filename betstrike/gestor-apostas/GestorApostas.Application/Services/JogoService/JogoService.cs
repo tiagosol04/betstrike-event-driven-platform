@@ -1,5 +1,4 @@
 using GestorApostas.Application.IRepository;
-using GestorApostas.Application.Services.MultiplaService;
 using GestorApostas.Domain.Entities;
 using GestorApostas.Domain.Enums;
 using GestorApostas.Domain.Exceptions;
@@ -10,14 +9,12 @@ namespace GestorApostas.Application.Services.JogoService
     public class JogoService : IJogoService
     {
         private readonly IJogoRepository    _jogoRepo;
-        private readonly IMultiplaService?  _multiplaService;
 
         private static readonly Regex CodigoJogoRegex = new(@"^FUT-\d{4}-\d{4}$", RegexOptions.Compiled);
 
-        public JogoService(IJogoRepository jogoRepo, IMultiplaService? multiplaService = null)
+        public JogoService(IJogoRepository jogoRepo)
         {
             _jogoRepo        = jogoRepo;
-            _multiplaService = multiplaService;
         }
 
         public async Task<int> InserirJogoAsync(Jogo jogo)
@@ -44,10 +41,6 @@ namespace GestorApostas.Application.Services.JogoService
             }
 
             await _jogoRepo.AtualizarEstadoResultadoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
-
-            // Resolver selecções de múltiplas que incluam este jogo
-            if (_multiplaService != null)
-                await _multiplaService.ResolverMultiplasParaJogoAsync(codigoJogo, novoEstado, golosCasa, golosFora);
         }
 
         public async Task<Jogo> ObterPorCodigoAsync(string codigoJogo)

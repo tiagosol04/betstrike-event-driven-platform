@@ -1,9 +1,10 @@
 ﻿using GestorApostas.Application.Messaging;
+using GestorApostas.Domain.Enums;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 
 namespace GestorApostas.Infrastructure.Messaging;
 
@@ -20,9 +21,12 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         _logger = logger;
     }
 
-    public async Task PublishAsync(
-        string codigoJogo,
-        CancellationToken cancellationToken = default)
+     public async Task PublishAsync(
+    string codigoJogo,
+    EstadoJogo estado,
+    int? golosCasa,
+    int? golosFora,
+    CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(codigoJogo))
         {
@@ -56,6 +60,9 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         {
             MessageId = Guid.NewGuid(),
             CodigoJogo = codigoJogo,
+            Estado = estado,
+            GolosCasa = golosCasa,
+            GolosFora = golosFora,
             CriadoEm = DateTime.UtcNow
         };
 
@@ -82,9 +89,12 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
             cancellationToken: cancellationToken);
 
         _logger.LogInformation(
-            "Job de resolução de apostas publicado no RabbitMQ. Exchange={Exchange}, RoutingKey={RoutingKey}, CodigoJogo={CodigoJogo}",
+            "Job de resolução de apostas publicado no RabbitMQ. Exchange={Exchange}, RoutingKey={RoutingKey}, CodigoJogo={CodigoJogo}, Estado={Estado}, Resultado={GolosCasa}-{GolosFora}",
             ResolverApostasRabbitMqTopology.MainExchange,
             ResolverApostasRabbitMqTopology.MainRoutingKey,
-            codigoJogo);
+            codigoJogo,
+            estado,
+            golosCasa,
+            golosFora);
     }
 }
