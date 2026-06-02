@@ -1,0 +1,12 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: BetStrike Demo Notifications
+    receivers:
+      - uid: betstrike-webhook-cp-01
+        type: webhook
+        settings:
+          url: http://alertas-service:8080/api/grafana-webhook
+          httpMethod: POST
+        disableResolveMessage: false

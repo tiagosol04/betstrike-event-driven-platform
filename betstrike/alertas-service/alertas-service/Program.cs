@@ -1,4 +1,5 @@
 using alertas_service.Consumers;
+using alertas_service.Metrics;
 using alertas_service.Rules;
 using alertas_service.Services;
 using Prometheus;
@@ -64,6 +65,16 @@ app.MapDelete("/api/alertas", (AlertStore store) =>
 {
     store.Clear();
     return Results.NoContent();
+});
+
+app.MapPost("/api/grafana-webhook", async (HttpRequest req, ILoggerFactory loggerFactory) =>
+{
+    var logger = loggerFactory.CreateLogger("GrafanaWebhook");
+    using var reader = new StreamReader(req.Body);
+    var body = await reader.ReadToEndAsync();
+    logger.LogInformation("[Grafana Webhook] Notificacao recebida: {Body}", body);
+    AlertasMetrics.GrafanaNotificacoesTotal.Inc();
+    return Results.Ok();
 });
 
 app.MapMetrics("/metrics");
