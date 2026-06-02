@@ -1,4 +1,4 @@
-name: Deploy to Server
+name: Deploy P2 to Server
 
 on:
   workflow_dispatch:
@@ -14,26 +14,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Prepare target directory
+      - name: Sync project to fixed directory
         run: |
-          mkdir -p /home/ruirequeijo/apps/betstrike
+          mkdir -p /home/ruirequeijo/apps/betstrike-p2
           rsync -a --delete \
             --exclude ".git" \
             --exclude ".github" \
             --exclude "bin" \
             --exclude "obj" \
-            ./ /home/ruirequeijo/apps/betstrike/
+            ./ /home/ruirequeijo/apps/betstrike-p2/
 
-      - name: Write .env file
+      - name: Create .env file
         run: |
-          echo "SA_PASSWORD=${{ secrets.SA_PASSWORD }}" > /home/ruirequeijo/apps/betstrike/.env
-          echo "RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}" >> /home/ruirequeijo/apps/betstrike/.env
-          echo "RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}" >> /home/ruirequeijo/apps/betstrike/.env
-          echo "GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}" >> /home/ruirequeijo/apps/betstrike/.env
-          echo "GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}" >> /home/ruirequeijo/apps/betstrike/.env
+          echo "SERVER_HOST=${{ secrets.SERVER_HOST }}" > /home/ruirequeijo/apps/betstrike-p2/.env
+          echo "SA_PASSWORD=${{ secrets.SA_PASSWORD }}" >> /home/ruirequeijo/apps/betstrike-p2/.env
+          echo "RABBITMQ_USER=${{ secrets.RABBITMQ_USER }}" >> /home/ruirequeijo/apps/betstrike-p2/.env
+          echo "RABBITMQ_PASS=${{ secrets.RABBITMQ_PASS }}" >> /home/ruirequeijo/apps/betstrike-p2/.env
+          echo "GRAFANA_ADMIN_USER=${{ secrets.GRAFANA_ADMIN_USER }}" >> /home/ruirequeijo/apps/betstrike-p2/.env
+          echo "GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD }}" >> /home/ruirequeijo/apps/betstrike-p2/.env
 
       - name: Deploy containers
         run: |
-          cd /home/ruirequeijo/apps/betstrike
-          docker-compose -f docker-compose.yml -f docker-compose.server.yml down --remove-orphans || true
-          docker-compose --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build
+          cd /home/ruirequeijo/apps/betstrike-p2
+          docker-compose -p betstrike-p2 --env-file .env -f docker-compose.yml -f docker-compose.server.yml down --remove-orphans || true
+          docker-compose -p betstrike-p2 --env-file .env -f docker-compose.yml -f docker-compose.server.yml up -d --build

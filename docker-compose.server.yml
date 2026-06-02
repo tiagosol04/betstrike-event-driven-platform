@@ -10,3 +10,39 @@ services:
   gerador-dados-futebol:
     environment:
       DOTNET_ENVIRONMENT: Production
+
+  gerador-dados-futebol-web:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: Production
+      CasinoUrl: "http://${SERVER_HOST}:8086"
+
+  betstrike-casino-ui:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      LiveCenterUrl: "http://${SERVER_HOST}:8085"
+
+  analytics-service:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  alertas-service:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  worker-resolucao-apostas:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DOTNET_ENVIRONMENT: Production
+
+  apostadores-simulator:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+
+  kafka:
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,PLAINTEXT_HOST://${SERVER_HOST}:29092"
+
+  kafka-ui:
+    environment:
+      KAFKA_CLUSTERS_0_NAME: betstrike-server
