@@ -1,3 +1,4 @@
+using GestorApostas.Application.Services.MultiplaService;
 using GestorApostas.Application.Services.ResolverApostasJogo;
 using GestorApostas.Infrastructure.Messaging;
 using Prometheus;
@@ -161,6 +162,15 @@ public sealed class Worker : BackgroundService
             await useCase.ExecuteAsync(
                 message.CodigoJogo,
                 cancellationToken);
+
+            var multiplaService = scope.ServiceProvider
+                .GetRequiredService<IMultiplaService>();
+
+            await multiplaService.ResolverMultiplasParaJogoAsync(
+                message.CodigoJogo,
+                message.Estado,
+                message.GolosCasa,
+                message.GolosFora);
 
             await _channel.BasicAckAsync(
                 deliveryTag: ea.DeliveryTag,

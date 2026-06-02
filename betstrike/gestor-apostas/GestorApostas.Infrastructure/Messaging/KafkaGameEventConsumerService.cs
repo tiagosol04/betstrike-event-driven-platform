@@ -221,7 +221,12 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
             mensagem.GolosCasa,
             mensagem.GolosFora);
 
-        await jobPublisher.PublishAsync(mensagem.CodigoJogo);
+        await jobPublisher.PublishAsync(
+            mensagem.CodigoJogo,
+            EstadoJogo.Finalizado,
+            mensagem.GolosCasa,
+            mensagem.GolosFora,
+            CancellationToken.None);
 
         BetStrikeMetrics.JogosAtualizados
             .WithLabels(EstadoJogo.Finalizado.ToString())
