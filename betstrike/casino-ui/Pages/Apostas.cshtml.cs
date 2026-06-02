@@ -845,12 +845,13 @@ public class ApostasModel : PageModel
             estadoDesc   = "Publicada";
             estadoClasse = "hub-estado-publicada";
         }
-        else if (agendados == 0 && vivos == 0 && finalizados > 0 && cancelados == 0)
+        else if (agendados == 0 && vivos == 0 && finalizados > 0)
         {
+            // Todos os jogos resolvidos (alguns podem ter sido cancelados)
             estadoDesc   = "Finalizada";
             estadoClasse = "hub-estado-finalizada";
         }
-        else if (cancelados > 0 && agendados == 0 && vivos == 0 && finalizados == 0)
+        else if (agendados == 0 && vivos == 0 && cancelados > 0)
         {
             estadoDesc   = "Cancelada";
             estadoClasse = "hub-estado-cancelada";
@@ -887,18 +888,10 @@ public class ApostasModel : PageModel
 
     private static JornadaChave? DetectarJornadaAtiva(List<JogoVm> todos)
     {
-        // Prefere a jornada mais recente com jogos agendados (1) ou em direto (2)
-        var comAtivos = todos
-            .Where(j => j.Estado is 1 or 2)
-            .Select(j => GetJornadaChave(j.CodigoJogo))
-            .Where(k => k != null)
-            .Select(k => k!)
-            .Distinct()
-            .OrderByDescending(k => k.Ano).ThenByDescending(k => k.Numero)
-            .FirstOrDefault();
-        if (comAtivos != null) return comAtivos;
-
-        // Fallback: jornada mais recente de qualquer estado
+        // Jornada operacional = sempre a mais recente por (Ano, Numero).
+        // Ignorar o estado dos jogos para a seleção da jornada — evita que
+        // uma jornada mais antiga com jogos residuais em Estado 1/2 tome
+        // precedência sobre uma jornada mais nova já finalizada.
         return todos
             .Select(j => GetJornadaChave(j.CodigoJogo))
             .Where(k => k != null)
