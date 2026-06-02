@@ -122,6 +122,7 @@ namespace GestorApostas.Infrastructure.Extensions
         {
             services.AddRepositories(configuration);
             services.AddApplicationServices();
+            services.AddSingleton<IApostaEventPublisher, NullApostaEventPublisher>();
 
             return services;
         }

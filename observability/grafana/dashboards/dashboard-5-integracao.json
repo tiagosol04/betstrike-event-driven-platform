@@ -1,0 +1,281 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Kafka - Analytics Service",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Jogos Criados (Kafka)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [{ "expr": "betstrike_analytics_jogos_criados_total", "legendFormat": "Criados" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Jogos Finalizados (Kafka)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "targets": [{ "expr": "betstrike_analytics_jogos_finalizados_total", "legendFormat": "Finalizados" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Total Eventos Kafka",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "targets": [{ "expr": "sum(betstrike_analytics_kafka_events_total)", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "orange", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Golos Totais Observados",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "targets": [{ "expr": "sum(betstrike_analytics_golos_total)", "legendFormat": "Golos" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "red", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Latencia P95 Processamento (s)",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 1 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(betstrike_analytics_event_processing_latency_seconds_bucket[5m]))", "legendFormat": "P95" }],
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 3, "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] } } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Eventos Kafka por Tipo (por minuto)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [{ "expr": "sum by (tipo_evento) (rate(betstrike_analytics_kafka_events_total[1m])) * 60", "legendFormat": "{{tipo_evento}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "stacking": { "mode": "normal" } } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Latencia de Processamento Kafka (P50 / P95 / P99)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, rate(betstrike_analytics_event_processing_latency_seconds_bucket[5m]))", "legendFormat": "P50" },
+        { "expr": "histogram_quantile(0.95, rate(betstrike_analytics_event_processing_latency_seconds_bucket[5m]))", "legendFormat": "P95" },
+        { "expr": "histogram_quantile(0.99, rate(betstrike_analytics_event_processing_latency_seconds_bucket[5m]))", "legendFormat": "P99" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "lineInterpolation": "smooth" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] } }
+    },
+    {
+      "type": "bargauge",
+      "title": "Golos por Competicao",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "targets": [{ "expr": "sum by (competicao) (betstrike_analytics_golos_total)", "legendFormat": "{{competicao}}" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "palette-classic" } } },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Distribuicao Eventos Kafka por Tipo",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "targets": [{ "expr": "betstrike_analytics_kafka_events_total", "legendFormat": "{{tipo_evento}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "row",
+      "title": "RabbitMQ - Worker Resolucao de Apostas",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 21 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Jobs Recebidos",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 22 },
+      "targets": [{ "expr": "betstrike_worker_resolucao_jobs_recebidos_total", "legendFormat": "Recebidos" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Jobs Processados com Sucesso",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 22 },
+      "targets": [{ "expr": "betstrike_worker_resolucao_jobs_processados_total", "legendFormat": "Processados" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Jobs em Retry",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 22 },
+      "targets": [{ "expr": "sum(betstrike_worker_resolucao_jobs_retry_total)", "legendFormat": "Retry" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Jobs em DLQ",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 22 },
+      "targets": [{ "expr": "sum(betstrike_worker_resolucao_jobs_dlq_total)", "legendFormat": "DLQ" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 3 }] }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Duracao Media de Processamento",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 22 },
+      "targets": [{ "expr": "betstrike_worker_resolucao_job_duration_seconds_sum / betstrike_worker_resolucao_job_duration_seconds_count", "legendFormat": "Media" }],
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 3, "color": { "fixedColor": "purple", "mode": "fixed" } } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Worker - Retry e DLQ (taxa por minuto)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 26 },
+      "targets": [
+        { "expr": "rate(betstrike_worker_resolucao_jobs_processados_total[1m]) * 60", "legendFormat": "Processados / min" },
+        { "expr": "rate(betstrike_worker_resolucao_jobs_falhados_total[1m]) * 60", "legendFormat": "Falhados / min" },
+        { "expr": "rate(betstrike_worker_resolucao_jobs_retry_total[1m]) * 60", "legendFormat": "Retry / min" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "lineInterpolation": "smooth" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Jobs Falhados por Motivo",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 26 },
+      "targets": [{ "expr": "betstrike_worker_resolucao_jobs_falhados_total", "legendFormat": "{{motivo}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "row",
+      "title": "Negocio - Apostas (Analytics)",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 34 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Apostas Criadas (Analytics)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 35 },
+      "targets": [{ "expr": "sum(betstrike_analytics_apostas_criadas_total)", "legendFormat": "Apostas" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "green", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Volume Apostado Total (EUR)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 35 },
+      "targets": [{ "expr": "sum(betstrike_analytics_volume_apostado_total)", "legendFormat": "EUR" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "blue", "mode": "fixed" }, "unit": "currencyEUR", "decimals": 2 } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Exposicao Financeira (Premios Potenciais)",
+      "description": "Aproximacao: soma dos premios potenciais das apostas processadas",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 35 },
+      "targets": [{ "expr": "sum(betstrike_analytics_premio_potencial_total)", "legendFormat": "Exposicao" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 500 }, { "color": "red", "value": 2000 }] }, "unit": "currencyEUR", "decimals": 2 } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Apostas por Tipo (Analytics)",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 35 },
+      "targets": [{ "expr": "sum by (tipo_aposta) (betstrike_analytics_apostas_criadas_total)", "legendFormat": "{{tipo_aposta}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "piechart",
+      "title": "Volume por Tipo de Aposta (EUR)",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 35 },
+      "targets": [{ "expr": "sum by (tipo_aposta) (betstrike_analytics_apostas_criadas_total)", "legendFormat": "{{tipo_aposta}}" }],
+      "fieldConfig": { "defaults": { "unit": "currencyEUR" } },
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Apostas por Minuto (Analytics)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 43 },
+      "targets": [{ "expr": "sum(rate(betstrike_analytics_apostas_criadas_total[1m])) * 60", "legendFormat": "Apostas / min" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "line", "fillOpacity": 25, "lineWidth": 2, "lineInterpolation": "smooth" }, "color": { "fixedColor": "green", "mode": "fixed" } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean", "max"] } }
+    },
+    {
+      "type": "bargauge",
+      "title": "Volume Apostado por Jogo (EUR)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 43 },
+      "targets": [{ "expr": "sum by (codigo_jogo) (betstrike_analytics_volume_apostado_total)", "legendFormat": "{{codigo_jogo}}" }],
+      "fieldConfig": { "defaults": { "unit": "currencyEUR", "decimals": 2, "color": { "mode": "palette-classic" } } },
+      "options": { "orientation": "horizontal", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "row",
+      "title": "Alertas - Sistema de Anomalias",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 51 },
+      "collapsed": false
+    },
+    {
+      "type": "stat",
+      "title": "Alertas Ativos",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 52 },
+      "targets": [{ "expr": "betstrike_alertas_ativos", "legendFormat": "Ativos" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }, { "color": "red", "value": 20 }] }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Total Alertas Gerados",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 52 },
+      "targets": [{ "expr": "sum(betstrike_alertas_gerados_total)", "legendFormat": "Total" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "orange", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Alertas Suprimidos (Cooldown)",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 52 },
+      "targets": [{ "expr": "sum(betstrike_alertas_suprimidos_total)", "legendFormat": "Suprimidos" }],
+      "fieldConfig": { "defaults": { "color": { "fixedColor": "gray", "mode": "fixed" }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "stat",
+      "title": "Eventos Invalidos",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 52 },
+      "targets": [{ "expr": "betstrike_alertas_eventos_invalidos_total", "legendFormat": "Invalidos" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }, "unit": "short" } },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Alertas por Tipo",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 52 },
+      "targets": [{ "expr": "sum by (tipo) (betstrike_alertas_gerados_total)", "legendFormat": "{{tipo}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    },
+    {
+      "type": "timeseries",
+      "title": "Alertas Gerados por Minuto",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 56 },
+      "targets": [{ "expr": "sum by (severidade) (rate(betstrike_alertas_gerados_total[1m])) * 60", "legendFormat": "{{severidade}}" }],
+      "fieldConfig": { "defaults": { "unit": "cpm", "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "stacking": { "mode": "normal" } } } },
+      "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["sum"] } }
+    },
+    {
+      "type": "piechart",
+      "title": "Alertas por Regra",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 56 },
+      "targets": [{ "expr": "sum by (rule_id) (betstrike_alertas_gerados_total)", "legendFormat": "{{rule_id}}" }],
+      "options": { "legend": { "displayMode": "table", "placement": "right" }, "pieType": "donut" }
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["betstrike", "kafka", "analytics", "worker", "alertas", "rabbitmq"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "BetStrike - Integracao, Filas e Negocio",
+  "uid": "betstrike-integracao"
+}
