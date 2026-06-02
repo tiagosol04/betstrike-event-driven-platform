@@ -40,5 +40,10 @@ namespace alertas_service.Metrics
             .CreateGauge(
                 "betstrike_alertas_ativos",
                 "Número atual de alertas ativos.");
+
+        public static readonly Counter GrafanaNotificacoesTotal = Prometheus.Metrics
+            .CreateCounter(
+                "betstrike_alertas_grafana_notificacoes_total",
+                "Total de notificacoes recebidas via webhook do Grafana.");
     }
 }
