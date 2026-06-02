@@ -11,11 +11,13 @@ namespace GeradorDadosFutebol.Domain.Entities
         public EstadoJornada Estado { get; private set; } = EstadoJornada.NaoGerada;
 
         public int? MinutoAtual { get; private set; }
+        public int? AnoJornada  { get; private set; }
 
-        public void Definir(Jornada jornada)
+        public void Definir(Jornada jornada, int? ano = null)
         {
-            Jornada = jornada;
-            Estado = EstadoJornada.Gerada;
+            Jornada    = jornada;
+            AnoJornada = ano;
+            Estado     = EstadoJornada.Gerada;
         }
 
         public void MarcarComoPublicada()
@@ -30,8 +32,9 @@ namespace GeradorDadosFutebol.Domain.Entities
 
         public void Limpar()
         {
-            Jornada = null;
-            Estado = EstadoJornada.NaoGerada;
+            Jornada    = null;
+            AnoJornada = null;
+            Estado     = EstadoJornada.NaoGerada;
         }
 
         public void AtualizarMinuto(int minuto)

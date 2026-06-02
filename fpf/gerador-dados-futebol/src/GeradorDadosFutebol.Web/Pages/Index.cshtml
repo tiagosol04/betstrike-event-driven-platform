@@ -563,6 +563,14 @@
                         </div>
 
                         <div class="fs-stats-divider"></div>
+                        <div class="fs-summary-row">
+                            <span class="fs-summary-stat-label">Apostas</span>
+                            <span class="fs-summary-stat-value" style="font-size:0.68rem; @((podeSimular || temJogosEmCurso) ? "color:#22c55e;" : "color:#f87171;")">
+                                @((podeSimular || temJogosEmCurso) ? "Disponíveis" : "Bloqueadas")
+                            </span>
+                        </div>
+
+                        <div class="fs-stats-divider"></div>
                         <div class="fs-proxima-acao">
                             <div class="fs-proxima-acao-label">Próxima ação</div>
                             <div class="fs-proxima-acao-value">@proximaAcao</div>

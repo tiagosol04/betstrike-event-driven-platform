@@ -35,6 +35,7 @@ echo "Bases online. A executar procedures, trigger e seed..."
 /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/03_Apostas_StoredProcedures.sql
 /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/04_Trigger_Apostas_Pagamentos.sql
 /opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/05_DadosTeste.sql
+/opt/mssql-tools18/bin/sqlcmd -b -S localhost -U sa -P "$SA_PASSWORD" -C -i /usr/config/Scripts/08_Multiplas.sql
 
 echo "Inicialização da base de dados concluída."
 

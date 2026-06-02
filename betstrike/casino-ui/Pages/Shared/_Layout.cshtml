@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - BetStrike</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm bs-navbar">
+            <div class="container">
+                <a class="navbar-brand bs-brand" asp-page="/Apostas">
+                    <span class="bs-brand-icon">🎰</span>
+                    <span class="bs-brand-text">
+                        <span class="bs-brand-name">Bet<span class="bs-brand-accent">Strike</span></span>
+                        <span class="bs-brand-tag">Sportsbook</span>
+                    </span>
+                </a>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link bs-nav-link bs-nav-link-casino bs-nav-active" asp-page="/Apostas">🎰 Apostas</a>
+                        </li>
+                    </ul>
+                </div>
+                <button class="navbar-toggler bs-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Alternar navegação">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="bs-page-wrapper">
+        <div class="container py-4">
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <footer class="bs-footer">
+        <div class="container d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span>
+                <span class="bs-footer-brand">BetStrike</span>
+                &copy; 2026 &mdash; Sportsbook &amp; Casino
+            </span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

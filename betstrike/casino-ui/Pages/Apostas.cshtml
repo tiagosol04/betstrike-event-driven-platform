@@ -1,0 +1,1461 @@
+@page
+@model BetStrike.CasinoUi.Pages.ApostasModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "BetStrike Sportsbook";
+
+    var jogosVivos      = Model.Jogos.Where(j => j.Estado == 2).ToList();
+    var jogosAgendados  = Model.Jogos.Where(j => j.Estado == 1).ToList();
+    var jogosCancelados = Model.JogosAll.Where(j => j.Estado == 4).ToList();
+    var totalJogos      = Model.Jogos.Count;
+    var hub             = Model.JornadaHub;
+
+    var alertClass = Model.MensagemTipo switch
+    {
+        "success" => "bs-alert-success",
+        "error"   => "bs-alert-error",
+        _         => "bs-alert-info"
+    };
+    var alertIcon = Model.MensagemTipo switch
+    {
+        "success" => "✓",
+        "error"   => "✕",
+        _         => "ℹ"
+    };
+
+    var topJogos = Model.Jogos.Take(5).ToList();
+}
+
+<div class="bs-apostas-page">
+
+@* ── Barra Mundial Countdown ──────────────────────────────────────── *@
+<div class="bs-mundial-bar mb-3">
+    <span class="bs-mundial-bar-flag">🌍</span>
+    <span class="bs-mundial-bar-label">FIFA World Cup 2026</span>
+    <span class="bs-mundial-bar-sep">|</span>
+    <span class="bs-mundial-bar-text">Faltam</span>
+    <span class="bs-mundial-countdown" id="mundialCountdown">--d --h --m --s</span>
+    <span class="bs-mundial-bar-sep">|</span>
+    <span class="bs-mundial-bar-date">11 Jun 2026 · USA / CAN / MEX</span>
+    <span class="ms-auto"><span class="bs-demo-badge">Demo Académica</span></span>
+</div>
+
+@* ── Jornada Hub (faixa de contexto completa) ─────────────────────── *@
+@if (Model.ApiDisponivel && hub != null && hub.TotalJogos > 0)
+{
+    <div class="bs-jornada-hub mb-3">
+        <div class="bs-jornada-hub-main">
+            <div class="bs-jornada-hub-left">
+                <div class="bs-jornada-hub-head">
+                    <span class="bs-jornada-hub-comp">🏆 Liga Portugal</span>
+                    @if (hub.Numero.HasValue)
+                    {
+                        <span class="bs-jornada-hub-num">Jornada @hub.Numero</span>
+                    }
+                    else
+                    {
+                        <span class="bs-jornada-hub-num bs-jornada-hub-unknown">Jornada não identificada</span>
+                    }
+                    <span class="bs-jornada-hub-epoca">@hub.Epoca</span>
+                    <span class="bs-hub-estado-pill @hub.EstadoClasse">@hub.EstadoDescricao</span>
+                    @if (hub.ApostasDisponiveis)
+                    {
+                        <span class="bs-hub-avail-badge">✓ Apostas Disponíveis</span>
+                    }
+                    else
+                    {
+                        <span class="bs-hub-blocked-badge">🚫 Apostas Bloqueadas</span>
+                    }
+                </div>
+                <div class="bs-jornada-hub-counters">
+                    <div class="bs-hub-ctr">
+                        <span class="bs-hub-ctr-val">@hub.TotalJogos</span>
+                        <span class="bs-hub-ctr-lbl">Total</span>
+                    </div>
+                    @if (hub.JogosVivos > 0)
+                    {
+                        <div class="bs-hub-ctr bs-hub-ctr-live">
+                            <span class="bs-hub-ctr-val">@hub.JogosVivos</span>
+                            <span class="bs-hub-ctr-lbl">Live</span>
+                        </div>
+                    }
+                    <div class="bs-hub-ctr">
+                        <span class="bs-hub-ctr-val">@hub.JogosAgendados</span>
+                        <span class="bs-hub-ctr-lbl">Próximos</span>
+                    </div>
+                    <div class="bs-hub-ctr">
+                        <span class="bs-hub-ctr-val">@hub.JogosFinalizados</span>
+                        <span class="bs-hub-ctr-lbl">Finalizados</span>
+                    </div>
+                    @if (hub.JogosCancelados > 0)
+                    {
+                        <div class="bs-hub-ctr bs-hub-ctr-canc">
+                            <span class="bs-hub-ctr-val">@hub.JogosCancelados</span>
+                            <span class="bs-hub-ctr-lbl">Cancelados</span>
+                        </div>
+                    }
+                </div>
+                @if (hub.TotalJogos > 0)
+                {
+                    var pF = hub.JogosFinalizados * 100 / hub.TotalJogos;
+                    var pV = hub.JogosVivos       * 100 / hub.TotalJogos;
+                    var pA = hub.JogosAgendados   * 100 / hub.TotalJogos;
+                    var pC = hub.JogosCancelados  * 100 / hub.TotalJogos;
+                    <div class="bs-hub-progress">
+                        @if (pF > 0) { <div class="bs-hub-prog-seg bs-hub-seg-final" style="width:@pF%"></div> }
+                        @if (pV > 0) { <div class="bs-hub-prog-seg bs-hub-seg-live"  style="width:@pV%"></div> }
+                        @if (pA > 0) { <div class="bs-hub-prog-seg bs-hub-seg-agend" style="width:@pA%"></div> }
+                        @if (pC > 0) { <div class="bs-hub-prog-seg bs-hub-seg-canc"  style="width:@pC%"></div> }
+                    </div>
+                }
+            </div>
+            <div class="bs-jornada-hub-actions">
+                <button type="button" class="bs-hub-btn bs-hub-btn-gold" onclick="abrirControlo('simulador')">🎲 Simular Afluência</button>
+                @if (Model.Jogos.Any())
+                {
+                    <button type="button" class="bs-hub-btn bs-hub-btn-red" onclick="abrirControlo('cancelar')">🚫 Cancelar Jogo</button>
+                }
+                <span class="bs-hub-sync">⏱ @hub.UltimaSincronizacao.ToString("HH:mm:ss")</span>
+            </div>
+        </div>
+    </div>
+}
+
+@* ── Layout 3 colunas ─────────────────────────────────────────────── *@
+<div class="row g-2 g-lg-3">
+
+    @* ════════════════════════════════════════════════════════
+       COLUNA ESQUERDA — Carteira · Nav · Contexto · Serviços
+       ════════════════════════════════════════════════════════ *@
+    <div class="col-12 col-lg-3">
+
+        @* ── Carteira compact ───────────────────────────── *@
+        <div class="bs-casino-card mb-2">
+            <div class="bs-casino-card-header">
+                <span class="bs-casino-card-title">💰 Carteira</span>
+                @if (Model.Utilizador != null)
+                {
+                    <span class="bs-status-pill bs-status-demo">Demo</span>
+                }
+            </div>
+            <div class="bs-wallet-compact">
+                @if (Model.Utilizador != null)
+                {
+                    <div class="bs-wallet-compact-user">
+                        <div class="bs-wallet-compact-avatar">
+                            @(Model.Utilizador.Nome.Length > 0
+                                ? Model.Utilizador.Nome[0].ToString().ToUpper() : "?")
+                        </div>
+                        <div class="bs-wallet-compact-info">
+                            <div class="bs-wallet-compact-name">@Model.Utilizador.Nome</div>
+                            <div class="bs-wallet-compact-email">@Model.Utilizador.Email</div>
+                        </div>
+                    </div>
+                    <div class="bs-wallet-compact-balance mb-2">
+                        <div class="bs-wallet-compact-balance-lbl">Saldo</div>
+                        <div class="bs-wallet-compact-balance-val">
+                            @(Model.Utilizador.SaldoAtual?.ToString("F2", CultureInfo.InvariantCulture) ?? "—")<span class="bs-wallet-compact-currency">€</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="bs-wallet-compact-empty mb-2">Util. #@Model.UtilizadorId não encontrado</div>
+                }
+
+                <form method="get" class="mb-2">
+                    <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">ID Utilizador</label>
+                    <div class="d-flex gap-1">
+                        <input type="number" name="utilizadorId" value="@Model.UtilizadorId"
+                               min="1" class="form-control form-control-sm" style="width:56px; font-size:0.78rem;" />
+                        <button type="submit" class="btn btn-bs-outline btn-sm px-2 flex-shrink-0" style="font-size:0.68rem;">Carregar</button>
+                    </div>
+                </form>
+
+                <div class="bs-quick-chips">
+                    <span class="bs-quick-chip" onclick="setDeposito(5)">+5€</span>
+                    <span class="bs-quick-chip" onclick="setDeposito(10)">+10€</span>
+                    <span class="bs-quick-chip" onclick="setDeposito(25)">+25€</span>
+                    <span class="bs-quick-chip" onclick="setDeposito(50)">+50€</span>
+                </div>
+
+                <form method="post" id="formDeposito">
+                    <input type="hidden" asp-for="UtilizadorId" />
+                    <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">Depositar</label>
+                    <div class="d-flex gap-1">
+                        <input asp-for="ValorDeposito" id="inputDeposito" type="number" min="1" step="5"
+                               placeholder="€" class="form-control form-control-sm" style="width:56px; font-size:0.78rem;" />
+                        <button asp-page-handler="Depositar" type="submit"
+                                class="btn btn-bs-green btn-sm px-2 flex-shrink-0" style="font-size:0.68rem;">Depositar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @* ── Novo utilizador (colapsável) ────────────────── *@
+        <div class="bs-casino-card mb-2">
+            <div class="bs-casino-card-header" style="cursor:pointer;" onclick="toggleNewUser()">
+                <span class="bs-casino-card-title">👤 Novo Utilizador</span>
+                <span class="bs-collapse-arrow" id="newUserArrow">▾</span>
+            </div>
+            <div class="bs-casino-card-body" id="newUserPanel" style="display:none; padding: 0.75rem;">
+                <form method="post">
+                    <input type="hidden" asp-for="UtilizadorId" />
+                    <div class="mb-2">
+                        <label class="bs-ops-label" style="font-size:0.58rem;">Nome</label>
+                        <input asp-for="NomeNovoUtilizador"
+                               class="form-control form-control-sm mt-1" placeholder="Nome completo" style="font-size:0.78rem;" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="bs-ops-label" style="font-size:0.58rem;">Email</label>
+                        <input asp-for="EmailNovoUtilizador" type="email"
+                               class="form-control form-control-sm mt-1" placeholder="email@exemplo.com" style="font-size:0.78rem;" />
+                    </div>
+                    <button asp-page-handler="CriarUtilizador" type="submit"
+                            class="btn btn-bs-gold btn-sm w-100 fw-bold" style="font-size:0.68rem;">
+                        Criar (saldo: 50€)
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        @* ── Navegação ──────────────────────────────────── *@
+        <div class="bs-casino-card mb-2">
+            <div class="bs-casino-card-header">
+                <span class="bs-casino-card-title">📍 Navegar</span>
+            </div>
+            <div class="bs-left-nav">
+                <span class="bs-left-nav-item bs-left-nav-item-active" onclick="filtrarMercados('todos', document.getElementById('filt-todos'))">
+                    <span class="bs-left-nav-icon">⚽</span>Todos os Jogos
+                    @if (totalJogos > 0) { <span class="bs-left-nav-badge bs-left-nav-badge-blue ms-auto">@totalJogos</span> }
+                </span>
+                <span class="bs-left-nav-item" onclick="filtrarMercados('live', document.getElementById('filt-live'))">
+                    <span class="bs-left-nav-icon">🔴</span>Ao Vivo
+                    @if (jogosVivos.Any()) { <span class="bs-left-nav-badge bs-left-nav-badge-red ms-auto">@jogosVivos.Count</span> }
+                </span>
+                <span class="bs-left-nav-item" onclick="filtrarMercados('proximos', document.getElementById('filt-prox'))">
+                    <span class="bs-left-nav-icon">⏱</span>Próximos
+                    @if (jogosAgendados.Any()) { <span class="bs-left-nav-badge bs-left-nav-badge-blue ms-auto">@jogosAgendados.Count</span> }
+                </span>
+                @if (jogosCancelados.Any())
+                {
+                    <span class="bs-left-nav-item" onclick="filtrarMercados('cancelados', document.getElementById('filt-canc'))">
+                        <span class="bs-left-nav-icon">🚫</span>Cancelados
+                        <span class="bs-left-nav-badge ms-auto" style="background:#7f1d1d; color:#fca5a5;">@jogosCancelados.Count</span>
+                    </span>
+                }
+                <span class="bs-left-nav-sep"></span>
+                <span class="bs-left-nav-item">
+                    <span class="bs-left-nav-icon">🏆</span>Liga Portugal
+                </span>
+                <span class="bs-left-nav-item">
+                    <span class="bs-left-nav-icon">🔥</span>Populares
+                </span>
+                <span class="bs-left-nav-sep"></span>
+                <span class="bs-left-nav-item" onclick="document.getElementById('betSlipCard').scrollIntoView({behavior:'smooth'})">
+                    <span class="bs-left-nav-icon">🎯</span>Minhas Apostas
+                </span>
+                <span class="bs-left-nav-item" onclick="abrirControlo('simulador')">
+                    <span class="bs-left-nav-icon">🎲</span>Simulador
+                </span>
+                <span class="bs-left-nav-sep"></span>
+                <span class="bs-left-nav-item">
+                    <span class="bs-left-nav-icon">🛡</span>Jogo Responsável
+                </span>
+            </div>
+        </div>
+
+        @* ── Estado dos Serviços ─────────────────────────── *@
+        <div class="bs-casino-card">
+            <div class="bs-casino-card-header">
+                <span class="bs-casino-card-title">⚙ Serviços</span>
+            </div>
+            <div class="bs-service-body">
+                <div class="bs-service-row">
+                    <span class="bs-service-dot @(Model.ApiDisponivel ? "bs-service-dot-green" : "bs-service-dot-red")"></span>
+                    <span class="bs-service-name">Gestor Apostas</span>
+                    <span class="bs-service-tag @(Model.ApiDisponivel ? "bs-service-tag-ok" : "bs-service-tag-off")">
+                        @(Model.ApiDisponivel ? "OK" : "OFF")
+                    </span>
+                </div>
+                <div class="bs-service-row">
+                    <span class="bs-service-dot @(totalJogos > 0 ? "bs-service-dot-green" : "bs-service-dot-yellow")"></span>
+                    <span class="bs-service-name">Jogos API</span>
+                    <span class="bs-service-tag @(totalJogos > 0 ? "bs-service-tag-ok" : "bs-service-tag-warn")">
+                        @(totalJogos > 0 ? "OK" : "SEM DADOS")
+                    </span>
+                </div>
+                <div class="bs-service-row">
+                    <span class="bs-service-dot bs-service-dot-green"></span>
+                    <span class="bs-service-name">Plataforma FPF</span>
+                    <span class="bs-service-tag bs-service-tag-ok">OK</span>
+                </div>
+                <div class="bs-service-row">
+                    <span class="bs-service-dot bs-service-dot-yellow"></span>
+                    <span class="bs-service-name">RabbitMQ</span>
+                    <span class="bs-service-tag bs-service-tag-warn">DEMO</span>
+                </div>
+            </div>
+        </div>
+
+    </div>@* /col esquerda *@
+
+    @* ════════════════════════════════════════════════════════
+       COLUNA CENTRAL — Hero · Jornada · Filtros · Mercados
+       ════════════════════════════════════════════════════════ *@
+    <div class="col-12 col-lg-6">
+
+        @* ── Alerta de feedback ──────────────────────────── *@
+        @if (!string.IsNullOrWhiteSpace(Model.Mensagem))
+        {
+            <div class="bs-alert @alertClass mb-2" role="alert">
+                <span class="bs-alert-icon">@alertIcon</span>
+                <span class="fw-semibold">@Model.Mensagem</span>
+            </div>
+        }
+
+        @* ── Aviso discreto de odds indisponíveis ─────── *@
+        @if (!string.IsNullOrWhiteSpace(Model.AvisoOdds))
+        {
+            <div class="bs-alert bs-alert-info mb-2" role="alert" style="font-size:0.83rem;opacity:0.85;">
+                <span class="bs-alert-icon">⚠</span>
+                <span>@Model.AvisoOdds</span>
+            </div>
+        }
+
+        @if (!Model.ApiDisponivel)
+        {
+            <div class="bs-api-offline">
+                <div class="bs-api-offline-icon">⚡</div>
+                <div class="bs-api-offline-title">Serviço de apostas indisponível</div>
+                <div class="bs-api-offline-desc">
+                    O gestor-apostas não está acessível.<br />
+                    Confirme que o serviço está em execução.
+                </div>
+            </div>
+        }
+        else
+        {
+            @* ── Hero premium v2 ─────────────────────────── *@
+            <div class="bs-hero-v2 mb-2">
+                <div class="bs-hero-v2-top">
+                    <div class="bs-hero-v2-left">
+                        <div class="bs-hero-v2-badges">
+                            <span class="bs-hero-v2-badge-comp">🇵🇹 Liga Portugal</span>
+                            @if (jogosVivos.Any())
+                            {
+                                <span class="bs-hero-v2-badge-live">
+                                    <span class="fs-red-dot"></span>
+                                    @jogosVivos.Count ao vivo
+                                </span>
+                            }
+                            <span class="bs-demo-badge">Demo Académica</span>
+                        </div>
+                        <h2 class="bs-hero-v2-title">
+                            Bet<span class="bs-hero-v2-title-accent">Strike</span> Sportsbook
+                        </h2>
+                        <p class="bs-hero-v2-sub">Aposta, acompanha e analisa tudo num só lugar.</p>
+                        <div class="bs-hero-v2-chips">
+                            <span class="bs-hero-chip">🏆 Liga Portugal</span>
+                            @if (jogosVivos.Any())
+                            {
+                                <span class="bs-hero-chip bs-hero-chip-live">🔴 Odds em Direto</span>
+                            }
+                            <span class="bs-hero-chip bs-hero-chip-gold">🎰 Múltiplas Demo</span>
+                            <span class="bs-hero-chip">📊 Resultados Integrados</span>
+                        </div>
+                    </div>
+                    <div class="bs-hero-v2-stats">
+                        <div class="bs-hero-v2-stat">
+                            <span class="bs-hero-v2-stat-val">@totalJogos</span>
+                            <span class="bs-hero-v2-stat-lbl">Mercados</span>
+                        </div>
+                        <div class="bs-hero-v2-stat">
+                            <span class="bs-hero-v2-stat-val bs-hero-v2-stat-val-live">@jogosVivos.Count</span>
+                            <span class="bs-hero-v2-stat-lbl">Ao Vivo</span>
+                        </div>
+                        <div class="bs-hero-v2-stat">
+                            <span class="bs-hero-v2-stat-val bs-hero-v2-stat-val-blue">@jogosAgendados.Count</span>
+                            <span class="bs-hero-v2-stat-lbl">Próximos</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* ── Banner da jornada ativa ─────────────────────── *@
+            @if (hub != null && hub.TotalJogos > 0)
+            {
+                <div class="bs-jornada-active mb-2">
+                    <span class="bs-jornada-active-icon">🏆</span>
+                    <span class="bs-jornada-active-text">
+                        Liga Portugal
+                        @if (hub.Numero.HasValue) { <strong> · Jornada @hub.Numero</strong> }
+                        @if (!string.IsNullOrEmpty(hub.Epoca) && hub.Epoca != "—") { <span class="bs-jornada-active-epoca"> · @hub.Epoca</span> }
+                    </span>
+                    @if (hub.ApostasDisponiveis)
+                    {
+                        <span class="bs-jornada-active-ok ms-auto">✓ Apostas abertas</span>
+                    }
+                    else
+                    {
+                        <span class="bs-jornada-active-blocked ms-auto">🔒 Apostas fechadas</span>
+                    }
+                </div>
+            }
+
+            @if (!Model.Jogos.Any() && !jogosCancelados.Any())
+            {
+                <div class="bs-casino-empty">
+                    <div class="bs-casino-empty-icon">⚽</div>
+                    <div class="bs-casino-empty-title">Sem jogos disponíveis para apostar</div>
+                    <div class="bs-casino-empty-desc">
+                        Não há jogos agendados ou em curso.<br />
+                        <span class="bs-casino-empty-link">Gere e publica uma jornada no painel FPF</span>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @* ── Barra de filtros ────────────────────── *@
+                <div class="fs-filter-bar mb-2">
+                    <span class="fs-filter-sport">🎰 Mercados</span>
+                    <span class="fs-filter-sep"></span>
+                    <span class="fs-filter-btn active" id="filt-todos" onclick="filtrarMercados('todos',this)">
+                        Todos <span class="fs-filter-count">@totalJogos</span>
+                    </span>
+                    <span class="fs-filter-btn @(jogosVivos.Any() ? "fs-filter-btn-live" : "")" id="filt-live" onclick="filtrarMercados('live',this)">
+                        Ao Vivo <span class="fs-filter-count @(jogosVivos.Any() ? "live" : "")">@jogosVivos.Count</span>
+                    </span>
+                    <span class="fs-filter-btn" id="filt-prox" onclick="filtrarMercados('proximos',this)">
+                        Próximos <span class="fs-filter-count">@jogosAgendados.Count</span>
+                    </span>
+                    @if (jogosCancelados.Any())
+                    {
+                        <span class="fs-filter-btn fs-filter-btn-canc" id="filt-canc" onclick="filtrarMercados('cancelados',this)">
+                            Cancelados <span class="fs-filter-count-canc">@jogosCancelados.Count</span>
+                        </span>
+                    }
+                </div>
+
+                @* ── Jogos ao vivo ──────────────────────── *@
+                @if (jogosVivos.Any())
+                {
+                    <div id="secao-live">
+                        <div class="bs-market-section-header bs-market-section-live">
+                            <span class="fs-red-dot"></span>
+                            <span>Em Direto</span>
+                            <span class="ms-auto fs-section-count">@jogosVivos.Count jogo@(jogosVivos.Count == 1 ? "" : "s")</span>
+                        </div>
+                        @foreach (var jogo in jogosVivos)
+                        {
+                            var temOddsV = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var ov);
+                            var o1v = temOddsV ? ov!.Odd1.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var oXv = temOddsV ? ov!.OddX.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var o2v = temOddsV ? ov!.Odd2.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            <div class="bs-market-card-v2 bs-market-card-v2-live">
+                                <div class="bs-market-meta">
+                                    <span class="bs-market-comp">🇵🇹 @jogo.Competicao</span>
+                                    @if (jogo.Minuto.HasValue)
+                                    {
+                                        <span class="bs-market-time ms-auto" style="color:#22c55e; font-weight:800;">⏱ @jogo.Minuto'</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="bs-market-time ms-auto">@jogo.DataHora.ToString("HH:mm")</span>
+                                    }
+                                    <span class="fs-badge fs-badge-live ms-1">LIVE</span>
+                                </div>
+                                <div class="bs-market-teams">
+                                    <div class="bs-market-team bs-market-team-end">
+                                        <span class="bs-market-team-name">@jogo.EquipaCasa</span>
+                                        <div class="fs-club-logo-wrap ms-1">
+                                            <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaCasa)" alt="@jogo.EquipaCasa"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                            <span class="fs-team-badge @GetTeamColorClass(jogo.EquipaCasa) fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaCasa)</span>
+                                        </div>
+                                    </div>
+                                    @if (jogo.GolosCasa.HasValue)
+                                    {
+                                        <div class="bs-market-score-v2">
+                                            @jogo.GolosCasa<span class="bs-market-score-v2-sep">-</span>@jogo.GolosFora
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="bs-market-vs">vs</div>
+                                    }
+                                    <div class="bs-market-team">
+                                        <div class="fs-club-logo-wrap me-1">
+                                            <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaFora)" alt="@jogo.EquipaFora"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                            <span class="fs-team-badge @GetTeamColorClass(jogo.EquipaFora) fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaFora)</span>
+                                        </div>
+                                        <span class="bs-market-team-name">@jogo.EquipaFora</span>
+                                    </div>
+                                </div>
+                                <div class="bs-market-odds">
+                                    @if (temOddsV)
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1v"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">@o1v</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXv"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">@oXv</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-live"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2v"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">@o2v</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @* ── Próximos jogos ─────────────────────── *@
+                @if (jogosAgendados.Any())
+                {
+                    <div id="secao-proximos">
+                        <div class="bs-market-section-header" style="margin-top:@(jogosVivos.Any() ? "0.5rem" : "0");">
+                            <span class="fs-badge fs-badge-sched" style="margin-right:0.25rem;">⏱</span>
+                            <span>Próximos Jogos</span>
+                            <span class="ms-auto fs-section-count">@jogosAgendados.Count jogo@(jogosAgendados.Count == 1 ? "" : "s")</span>
+                        </div>
+                        @foreach (var jogo in jogosAgendados)
+                        {
+                            var temOddsA = Model.OddsPorJogo.TryGetValue(jogo.CodigoJogo, out var oa);
+                            var o1a = temOddsA ? oa!.Odd1.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var oXa = temOddsA ? oa!.OddX.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            var o2a = temOddsA ? oa!.Odd2.ToString("F2", CultureInfo.InvariantCulture) : null;
+                            <div class="bs-market-card-v2">
+                                <div class="bs-market-meta">
+                                    <span class="bs-market-comp">🇵🇹 @jogo.Competicao</span>
+                                    <span class="bs-market-jornada-chip ms-1">
+                                        @jogo.DataHora.ToString("ddd", new System.Globalization.CultureInfo("pt-PT")).ToUpper()
+                                    </span>
+                                    <span class="bs-market-time ms-auto" style="font-weight:700; color:#60a5fa;">@jogo.DataHora.ToString("HH:mm")</span>
+                                </div>
+                                <div class="bs-market-teams">
+                                    <div class="bs-market-team bs-market-team-end">
+                                        <span class="bs-market-team-name">@jogo.EquipaCasa</span>
+                                        <div class="fs-club-logo-wrap ms-1">
+                                            <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaCasa)" alt="@jogo.EquipaCasa"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                            <span class="fs-team-badge @GetTeamColorClass(jogo.EquipaCasa) fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaCasa)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bs-market-vs">vs</div>
+                                    <div class="bs-market-team">
+                                        <div class="fs-club-logo-wrap me-1">
+                                            <img class="fs-club-logo" src="@GetTeamLogoPath(jogo.EquipaFora)" alt="@jogo.EquipaFora"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                            <span class="fs-team-badge @GetTeamColorClass(jogo.EquipaFora) fs-club-fallback" style="display:none;">@GetTeamInitials(jogo.EquipaFora)</span>
+                                        </div>
+                                        <span class="bs-market-team-name">@jogo.EquipaFora</span>
+                                    </div>
+                                </div>
+                                <div class="bs-market-odds">
+                                    @if (temOddsA)
+                                    {
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="1" data-odd="@o1a"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">@o1a</span>
+                                        </button>
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="X" data-odd="@oXa"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">@oXa</span>
+                                        </button>
+                                        <button type="button" class="bs-odd"
+                                                data-jogo="@jogo.CodigoJogo" data-tipo="2" data-odd="@o2a"
+                                                data-casa="@jogo.EquipaCasa" data-fora="@jogo.EquipaFora"
+                                                onclick="selectOdd(this)">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">@o2a</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">1</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">X</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                        <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds indisponíveis">
+                                            <span class="bs-odd-label">2</span>
+                                            <span class="bs-odd-value">—</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @* ── Jogos cancelados ───────────────────── *@
+                @if (jogosCancelados.Any())
+                {
+                    <div id="secao-cancelados" style="display:none;">
+                        <div class="bs-market-section-header bs-market-section-cancel" style="margin-top:0.5rem;">
+                            <span>🚫</span>
+                            <span>Cancelados</span>
+                            <span class="ms-auto fs-section-count">@jogosCancelados.Count jogo@(jogosCancelados.Count == 1 ? "" : "s")</span>
+                        </div>
+                        @foreach (var jogo in jogosCancelados)
+                        {
+                            <div class="bs-market-card-v2 bs-market-card-cancelled">
+                                <div class="bs-market-meta">
+                                    <span class="bs-market-comp">🇵🇹 @jogo.Competicao</span>
+                                    <span class="bs-market-time ms-auto" style="color:#64748b;">@jogo.DataHora.ToString("HH:mm")</span>
+                                    <span class="bs-badge-cancelled ms-1">CANCELADO</span>
+                                </div>
+                                <div class="bs-market-teams" style="opacity:0.55;">
+                                    <div class="bs-market-team bs-market-team-end">
+                                        <span class="bs-market-team-name">@jogo.EquipaCasa</span>
+                                    </div>
+                                    <div class="bs-market-vs">vs</div>
+                                    <div class="bs-market-team">
+                                        <span class="bs-market-team-name">@jogo.EquipaFora</span>
+                                    </div>
+                                </div>
+                                <div class="bs-market-odds">
+                                    <button type="button" class="bs-odd bs-odd-locked" disabled title="Odds bloqueadas — jogo cancelado">
+                                        <span class="bs-odd-label">1</span>
+                                        <span class="bs-odd-value" style="font-size:0.85rem;">🔒</span>
+                                    </button>
+                                    <button type="button" class="bs-odd bs-odd-locked" disabled>
+                                        <span class="bs-odd-label">X</span>
+                                        <span class="bs-odd-value" style="font-size:0.85rem;">🔒</span>
+                                    </button>
+                                    <button type="button" class="bs-odd bs-odd-locked" disabled>
+                                        <span class="bs-odd-label">2</span>
+                                        <span class="bs-odd-value" style="font-size:0.85rem;">🔒</span>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        }
+
+    </div>@* /col central *@
+
+    @* ════════════════════════════════════════════════════════
+       COLUNA DIREITA — Boletim · Controlo · Histórico · Odds
+       ════════════════════════════════════════════════════════ *@
+    <div class="col-12 col-lg-3">
+        <div class="bs-bet-slip-sticky">
+
+            @* ── Boletim de aposta ─────────────────────── *@
+            <div class="bs-casino-card mb-2" id="betSlipCard">
+                <div class="bs-casino-card-header">
+                    <span class="bs-casino-card-title">🎯 Boletim</span>
+                    <div class="d-flex align-items-center gap-1">
+                        <span id="betSlipCount" class="bs-betslip-count d-none">0</span>
+                    </div>
+                </div>
+                <div class="bs-casino-card-body">
+
+                    <div class="bs-slip-mode-tabs">
+                        <div class="bs-slip-mode-tab active" data-mode="simples" onclick="switchMode('simples')">Simples</div>
+                        <div class="bs-slip-mode-tab" data-mode="multipla" onclick="switchMode('multipla')">Múltipla</div>
+                    </div>
+
+                    @* ── Modo Simples ───────────────────── *@
+                    <div id="simplesContent">
+                        <div id="betSlipEmpty" class="bs-slip-empty">
+                            <div class="bs-slip-empty-icon">🎯</div>
+                            <div>Clique numa odd para adicionar</div>
+                        </div>
+                        <div id="betSlipContent" class="d-none">
+                            <div class="bs-slip-game" id="slipGame">—</div>
+                            <div class="bs-slip-type" id="slipType">—</div>
+                            <div class="bs-slip-odd-row">
+                                <span class="bs-slip-odd-label">Odd selecionada</span>
+                                <span class="bs-slip-odd-val" id="slipOdd">—</span>
+                            </div>
+                            <form method="post" id="betForm" class="mt-2">
+                                <input type="hidden" asp-for="UtilizadorId"  id="slipUserId"     />
+                                <input type="hidden" asp-for="CodigoJogo"    id="slipCodigoJogo" />
+                                <input type="hidden" asp-for="TipoAposta"    id="slipTipoAposta" />
+                                <input type="hidden" asp-for="OddMomento"    id="slipOddMomento" />
+                                <label class="bs-ops-label d-block mb-1">Valor (€)</label>
+                                <input asp-for="ValorApostado" id="slipValor"
+                                       type="number" min="0.50" step="0.50" placeholder="Ex: 10.00"
+                                       class="form-control form-control-sm mb-2"
+                                       oninput="calcPremio()" />
+                                <div class="bs-slip-retorno-box">
+                                    <span class="bs-slip-retorno-label">Retorno Potencial</span>
+                                    <span class="bs-slip-retorno-val" id="slipPremio">—</span>
+                                </div>
+                                <button asp-page-handler="Apostar" type="submit"
+                                        class="btn btn-bs-gold w-100 mt-2 fw-bold" style="font-size:0.82rem;">
+                                    Confirmar Aposta
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    @* ── Modo Múltipla ──────────────────── *@
+                    <div id="multiplaContent" style="display:none;">
+                        <div id="multiEmpty" class="bs-slip-empty">
+                            <div class="bs-slip-empty-icon">🎰</div>
+                            <div>Selecione várias odds para criar uma múltipla</div>
+                        </div>
+                        <div id="multiContent" class="d-none">
+                            <div id="multiPickList" class="bs-multi-pick-list"></div>
+                            <div class="bs-multi-combined">
+                                <span class="bs-multi-combined-lbl">Odd combinada</span>
+                                <span class="bs-multi-combined-val" id="multiCombinedOdd">—</span>
+                            </div>
+                            <label class="bs-ops-label d-block mb-1">Valor (€)</label>
+                            <input type="number" id="multiValor" min="0.50" step="0.50" placeholder="Ex: 10.00"
+                                   class="form-control form-control-sm mb-2"
+                                   oninput="calcMultiPremio()" />
+                            <div class="bs-slip-retorno-box">
+                                <span class="bs-slip-retorno-label">Retorno Potencial</span>
+                                <span class="bs-slip-retorno-val" id="multiPremio">—</span>
+                            </div>
+                            @* Formulário real de submissão da múltipla *@
+                            <form method="post" asp-page-handler="Multipla" id="formMultipla">
+                                <input type="hidden" asp-for="UtilizadorId" />
+                                <input type="hidden" name="selecoes"      id="multiSelecoes" />
+                                <input type="hidden" name="valorMultipla" id="multiValorHid" />
+                                <button type="button" onclick="submitMulti()"
+                                        class="btn btn-bs-gold w-100 mt-2 fw-bold" style="font-size:0.82rem;">
+                                    🎰 Confirmar Múltipla
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            @* ── Centro de Controlo BetStrike ──────────── *@
+            <div class="bs-casino-card mb-2 bs-ctrl-card" id="centroControloCard">
+                <div class="bs-casino-card-header" style="cursor:pointer;" onclick="toggleControloCard()">
+                    <span class="bs-casino-card-title">🎛 Centro de Controlo</span>
+                    <span class="bs-status-pill bs-status-demo" style="margin-right:0.25rem;">DEMO</span>
+                    <span class="bs-collapse-arrow" id="ctrlArrow">▾</span>
+                </div>
+                <div id="centroControloBody">
+                    @* ── Tabs Controlo ─────────────────── *@
+                    <div class="bs-ctrl-tabs">
+                        <div class="bs-ctrl-tab active" id="ctrlTabCancelar" onclick="switchCtrlTab('cancelar')">🚫 Cancelar Jogo</div>
+                        <div class="bs-ctrl-tab" id="ctrlTabSim" onclick="switchCtrlTab('simulador')">🎲 Simulador</div>
+                    </div>
+
+                    @* ── Tab: Cancelar Jogo ─────────────── *@
+                    <div id="ctrlCancelar" class="bs-ctrl-section">
+                        @if (Model.Jogos.Any())
+                        {
+                            <form method="post" asp-page-handler="CancelarJogo" id="formCancelarJogo">
+                                <input type="hidden" asp-for="UtilizadorId" />
+                                <input type="hidden" asp-for="CodigoJogoCancelar" id="hidCancelarJogo" />
+                                <label class="bs-ops-label d-block mb-1" style="font-size:0.62rem;">Selecionar jogo</label>
+                                <select id="selectCancelarJogo" class="form-select form-select-sm mb-2"
+                                        style="font-size:0.68rem; background:#0f172a; color:#94a3b8; border-color:#1e2b42;"
+                                        onchange="document.getElementById('hidCancelarJogo').value = this.value;">
+                                    <option value="">-- Selecione --</option>
+                                    @foreach (var j in Model.Jogos)
+                                    {
+                                        <option value="@j.CodigoJogo">
+                                            @j.EquipaCasa vs @j.EquipaFora
+                                            — @(j.Estado == 2 ? "Em Direto" : j.DataHora.ToString("dd/MM HH:mm"))
+                                        </option>
+                                    }
+                                </select>
+                                <button type="button" class="btn btn-danger btn-sm w-100 fw-bold"
+                                        style="font-size:0.72rem;"
+                                        onclick="confirmarCancelamento()">
+                                    🚫 Cancelar Jogo Selecionado
+                                </button>
+                            </form>
+                            <div class="bs-ctrl-note">Apostas pendentes serão anuladas e reembolsadas automaticamente via SP.</div>
+                        }
+                        else
+                        {
+                            <div class="bs-slip-empty" style="padding:0.6rem 0; font-size:0.68rem;">
+                                Sem jogos disponíveis para cancelar.
+                            </div>
+                        }
+                    </div>
+
+                    @* ── Tab: Simulador de Afluência ─────── *@
+                    <div id="ctrlSimulador" class="bs-ctrl-section" style="display:none;">
+                        <form method="post" id="formSimulador">
+                            <input type="hidden" asp-for="UtilizadorId" />
+                            <div class="mb-2">
+                                <label class="bs-ops-label d-block mb-1" style="font-size:0.58rem;">Nº Apostas</label>
+                                <div class="bs-sim-presets">
+                                    <button type="button" class="bs-sim-preset" onclick="setSimPreset(10, this)">10</button>
+                                    <button type="button" class="bs-sim-preset bs-sim-preset-active" onclick="setSimPreset(25, this)">25</button>
+                                    <button type="button" class="bs-sim-preset" onclick="setSimPreset(50, this)">50</button>
+                                    <button type="button" class="bs-sim-preset" onclick="setSimPreset(100, this)">100</button>
+                                </div>
+                                <input asp-for="NumApostas" type="number" min="1" max="100"
+                                       class="form-control form-control-sm mt-1" style="font-size:0.72rem;" />
+                            </div>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6">
+                                    <label class="bs-ops-label d-block mb-1" style="font-size:0.55rem;">Val. Mín (€)</label>
+                                    <input asp-for="ValorMin" type="number" min="0.5" step="0.5"
+                                           class="form-control form-control-sm" style="font-size:0.72rem;" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="bs-ops-label d-block mb-1" style="font-size:0.55rem;">Val. Máx (€)</label>
+                                    <input asp-for="ValorMax" type="number" min="1" step="1"
+                                           class="form-control form-control-sm" style="font-size:0.72rem;" />
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="bs-ops-label d-block mb-1" style="font-size:0.55rem;">Modo de Distribuição</label>
+                                <select asp-for="ModoDistribuicao" class="form-select form-select-sm"
+                                        style="font-size:0.68rem; background:#0f172a; color:#94a3b8; border-color:#1e2b42;">
+                                    <option value="conservador">Conservador (60% Casa)</option>
+                                    <option value="equilibrado" selected>Equilibrado (45/25/30)</option>
+                                    <option value="agressivo">Aleatório (33/34/33)</option>
+                                </select>
+                            </div>
+                            <button asp-page-handler="SimularAfluencia" type="submit"
+                                    class="btn btn-bs-gold w-100 fw-bold" style="font-size:0.78rem;"
+                                    onclick="return confirmarSimulador()">
+                                🎲 Gerar Apostas Demo
+                            </button>
+                            <div class="bs-ctrl-note">
+                                Usa o saldo existente do utilizador. Se o saldo esgotar, as apostas seguintes são recusadas pela API.<br/>
+                                Demo académica · API real · máx. 100 apostas.
+                            </div>
+                        </form>
+
+                        @* ── Resultado do simulador ────── *@
+                        @if (Model.ResultadoSimulador != null)
+                        {
+                            var sim = Model.ResultadoSimulador;
+                            <div class="bs-sim-result">
+                                <div class="bs-sim-result-title">Último Resultado do Simulador</div>
+                                @if (sim.SaldoAntes.HasValue)
+                                {
+                                    <div class="bs-sim-result-row">
+                                        <span>Saldo antes</span>
+                                        <span>@sim.SaldoAntes.Value.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                    </div>
+                                }
+                                @if (sim.SaldoDepois.HasValue)
+                                {
+                                    <div class="bs-sim-result-row">
+                                        <span>Saldo depois</span>
+                                        <span>@sim.SaldoDepois.Value.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                    </div>
+                                }
+                                <div class="bs-sim-result-row">
+                                    <span>Total debitado</span>
+                                    <span class="bs-sim-val-red">@sim.TotalDebitado.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                </div>
+                                <div class="bs-sim-result-row" style="margin-top:0.25rem; border-top:1px solid #1e2b42; padding-top:0.25rem;">
+                                    <span>Apostas criadas</span>
+                                    <span class="bs-sim-val-green">@sim.TotalCriadas / @sim.TotalTentadas</span>
+                                </div>
+                                @if (sim.TotalFalhadas > 0)
+                                {
+                                    <div class="bs-sim-result-row">
+                                        <span>Falhadas</span>
+                                        <span class="bs-sim-val-red">@sim.TotalFalhadas</span>
+                                    </div>
+                                }
+                                @if (sim.FalhadasPorSaldo > 0)
+                                {
+                                    <div class="bs-sim-result-row">
+                                        <span>Recusadas (saldo)</span>
+                                        <span class="bs-sim-val-red">@sim.FalhadasPorSaldo</span>
+                                    </div>
+                                }
+                                <div class="bs-sim-result-row">
+                                    <span>Retorno potencial</span>
+                                    <span>@sim.RetornoPotencialAgregado.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                </div>
+                                <div class="bs-sim-result-row">
+                                    <span>Duração</span>
+                                    <span>@sim.DuracaoMs ms</span>
+                                </div>
+                                @if (sim.Erros.Any())
+                                {
+                                    <div style="font-size:0.58rem; color:#f87171; margin-top:0.3rem; line-height:1.4;">
+                                        @string.Join(" · ", sim.Erros.Take(3))
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* ── Apostas da Jornada Ativa ────────────────────── *@
+            @{
+                var tituloApostas = Model.Jornada.HasValue
+                    ? $"📋 Apostas · J{Model.Jornada}"
+                    : "📋 Apostas desta Jornada";
+
+                var apostasVisiveis = Model.UltimasApostas;
+            }
+            <div class="bs-casino-card mb-2">
+                <div class="bs-casino-card-header">
+                    <span class="bs-casino-card-title">@tituloApostas</span>
+                    @if (apostasVisiveis.Any())
+                    {
+                        <span style="font-size:0.58rem; color:#2d3a52;">Util. #@Model.UtilizadorId</span>
+                    }
+                </div>
+                <div class="bs-casino-card-body" style="padding: 0.6rem 0.85rem;">
+                    @{
+                        var temAlguma = apostasVisiveis.Any() || Model.UltimasMultiplas.Any();
+                    }
+                    @if (!temAlguma)
+                    {
+                        <div class="bs-slip-empty" style="padding:0.85rem 0;">
+                            Sem apostas registadas nesta jornada.
+                        </div>
+                    }
+                    else
+                    {
+                        @* ── Apostas simples ── *@
+                        @foreach (var aposta in apostasVisiveis)
+                        {
+                            var stateClass = aposta.EstadoAposta switch
+                            {
+                                2 => "bs-bet-state-ganha",
+                                3 => "bs-bet-state-perdida",
+                                4 => "bs-bet-state-anulada",
+                                _ => "bs-bet-state-pendente"
+                            };
+                            <div class="bs-bet-item">
+                                <div class="bs-bet-item-top">
+                                    <span class="bs-bet-code" title="@aposta.CodigoJogo">
+                                        @{
+                                            var jogoRef = Model.JogosAll.FirstOrDefault(j => j.CodigoJogo == aposta.CodigoJogo);
+                                            if (jogoRef != null)
+                                            {
+                                                @(jogoRef.EquipaCasa.Split(' ')[0])
+                                                <span style="color:#475569;"> vs </span>
+                                                @(jogoRef.EquipaFora.Split(' ')[0])
+                                            }
+                                            else { @(aposta.CodigoJogo ?? "—") }
+                                        }
+                                    </span>
+                                    <span class="bs-bet-state @stateClass">@aposta.EstadoApostaDescricao</span>
+                                </div>
+                                <div class="bs-bet-item-bottom">
+                                    <span class="bs-bet-tipo">@(aposta.TipoAposta == "1" ? "Casa" : aposta.TipoAposta == "X" ? "Emp." : aposta.TipoAposta == "2" ? "Fora" : aposta.TipoAposta)</span>
+                                    <span class="bs-bet-valor">@aposta.ValorApostado.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                    <span class="bs-bet-odd">× @aposta.OddMomento.ToString("F2", CultureInfo.InvariantCulture)</span>
+                                    <span class="bs-bet-premio">= @aposta.PremioPotencial.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                </div>
+                            </div>
+                        }
+
+                        @* ── Múltiplas ── *@
+                        @foreach (var mult in Model.UltimasMultiplas)
+                        {
+                            var mClass = mult.Estado switch
+                            {
+                                2 => "bs-bet-state-ganha",
+                                3 => "bs-bet-state-perdida",
+                                4 => "bs-bet-state-anulada",
+                                _ => "bs-bet-state-pendente"
+                            };
+                            <div class="bs-bet-item" style="border-left:2px solid #f59e0b;">
+                                <div class="bs-bet-item-top">
+                                    <span class="bs-bet-code">🎰 Múltipla (@mult.Selecoes.Count sel.)</span>
+                                    <span class="bs-bet-state @mClass">@mult.EstadoDescricao</span>
+                                </div>
+                                @foreach (var sel in mult.Selecoes)
+                                {
+                                    var selRef = Model.JogosAll.FirstOrDefault(j => j.CodigoJogo == sel.CodigoJogo);
+                                    var nomes  = selRef != null
+                                        ? $"{selRef.EquipaCasa.Split(' ')[0]} vs {selRef.EquipaFora.Split(' ')[0]}"
+                                        : sel.CodigoJogo;
+                                    var selCol = sel.Resultado switch { 1 => "#22c55e", 0 => "#f87171", 2 => "#94a3b8", _ => "#60a5fa" };
+                                    <div style="font-size:0.6rem; color:#64748b; padding:0.1rem 0;">
+                                        <span style="color:@selCol;">●</span>
+                                        @nomes —
+                                        @(sel.TipoAposta == "1" ? "Casa" : sel.TipoAposta == "X" ? "Emp." : "Fora")
+                                        × @sel.OddMomento.ToString("F2", CultureInfo.InvariantCulture)
+                                    </div>
+                                }
+                                <div class="bs-bet-item-bottom" style="margin-top:0.25rem;">
+                                    <span class="bs-bet-valor">@mult.ValorApostado.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                    <span class="bs-bet-odd">× @mult.OddCombinada.ToString("F4", CultureInfo.InvariantCulture)</span>
+                                    <span class="bs-bet-premio">= @mult.PremioPotencial.ToString("F2", CultureInfo.InvariantCulture)€</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            @* ── Top Odds / Tendências ───────────────────── *@
+            @if (topJogos.Any())
+            {
+                <div class="bs-casino-card mb-2">
+                    <div class="bs-casino-card-header">
+                        <span class="bs-casino-card-title">🔥 Top Odds</span>
+                        <span style="font-size:0.58rem; color:#2d3a52;">Vitória Casa</span>
+                    </div>
+                    <div class="bs-trend-list">
+                        @{ int tRank = 0; }
+                        @foreach (var tJogo in topJogos)
+                        {
+                            if (!Model.OddsPorJogo.TryGetValue(tJogo.CodigoJogo, out var tO)) { continue; }
+                            tRank++;
+                            <div class="bs-trend-item">
+                                <span class="bs-trend-rank">@tRank</span>
+                                <span class="bs-trend-teams">@(tJogo.EquipaCasa.Split(' ')[0]) vs @(tJogo.EquipaFora.Split(' ')[0])</span>
+                                <span class="bs-trend-tipo">1</span>
+                                <span class="bs-trend-odd">@tO.Odd1.ToString("F2", CultureInfo.InvariantCulture)</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+        </div>@* /sticky *@
+    </div>@* /col direita *@
+
+</div>@* /row *@
+</div>@* /apostas-page *@
+
+@* ── Modal de confirmação de cancelamento ─────────────────────── *@
+<div id="modalCancelamento" class="bs-confirm-modal" style="display:none;" role="dialog" aria-modal="true">
+    <div class="bs-confirm-modal-backdrop" onclick="fecharModalCancelamento()"></div>
+    <div class="bs-confirm-modal-dialog">
+        <div class="bs-confirm-modal-icon">⚠️</div>
+        <div class="bs-confirm-modal-title">Confirmar Cancelamento</div>
+        <div class="bs-confirm-modal-body">
+            <p>Tem a certeza que pretende cancelar este jogo?</p>
+            <p id="modalJogoNome" class="fw-bold" style="color:#f8fafc; margin:0.5rem 0;"></p>
+            <p style="color:#f87171; font-size:0.82rem; margin:0;">
+                As apostas pendentes serão anuladas e o saldo reembolsado automaticamente.
+            </p>
+        </div>
+        <div class="bs-confirm-modal-footer">
+            <button type="button" class="bs-confirm-btn-cancel" onclick="fecharModalCancelamento()">Cancelar</button>
+            <button type="button" class="bs-confirm-btn-ok" onclick="executarCancelamento()">Confirmar Cancelamento</button>
+        </div>
+    </div>
+</div>
+
+@* ── JavaScript ───────────────────────────────────────────────── *@
+<script>
+    // ── Countdown Mundial ──────────────────────────────────────────
+    (function() {
+        var mundialDate = new Date('2026-06-11T18:00:00');
+        function pad(n) { return String(n).padStart(2, '0'); }
+        function tick() {
+            var now  = new Date();
+            var diff = mundialDate - now;
+            if (diff <= 0) {
+                var el = document.getElementById('mundialCountdown');
+                var elD = document.getElementById('mundialDays');
+                if (el)  el.textContent  = 'COMEÇOU!';
+                if (elD) elD.textContent = '0d';
+                return;
+            }
+            var days  = Math.floor(diff / 86400000);
+            var hours = Math.floor((diff % 86400000) / 3600000);
+            var mins  = Math.floor((diff % 3600000)  / 60000);
+            var secs  = Math.floor((diff % 60000)    / 1000);
+            var el  = document.getElementById('mundialCountdown');
+            var elD = document.getElementById('mundialDays');
+            if (el)  el.textContent  = days + 'd ' + pad(hours) + 'h ' + pad(mins) + 'm ' + pad(secs) + 's';
+            if (elD) elD.textContent = days + 'd';
+        }
+        tick();
+        setInterval(tick, 1000);
+    })();
+
+    // ── Depósito rápido via chips ─────────────────────────────────
+    function setDeposito(val) {
+        var inp = document.getElementById('inputDeposito');
+        if (inp) inp.value = val;
+    }
+
+    // ── Novo utilizador: colapsar/expandir ────────────────────────
+    function toggleNewUser() {
+        var panel = document.getElementById('newUserPanel');
+        var arrow = document.getElementById('newUserArrow');
+        if (!panel) return;
+        var open = panel.style.display !== 'none';
+        panel.style.display = open ? 'none' : '';
+        if (arrow) arrow.classList.toggle('open', !open);
+    }
+
+    // ── Centro de Controlo: colapsar/expandir ─────────────────────
+    function toggleControloCard() {
+        var body  = document.getElementById('centroControloBody');
+        var arrow = document.getElementById('ctrlArrow');
+        if (!body) return;
+        var open = body.style.display !== 'none';
+        body.style.display = open ? 'none' : '';
+        if (arrow) arrow.textContent = open ? '▸' : '▾';
+    }
+
+    // ── Centro de Controlo: abrir num tab específico ───────────────
+    function abrirControlo(tab) {
+        var body  = document.getElementById('centroControloBody');
+        var arrow = document.getElementById('ctrlArrow');
+        var card  = document.getElementById('centroControloCard');
+        if (body)  body.style.display  = '';
+        if (arrow) arrow.textContent   = '▾';
+        switchCtrlTab(tab);
+        if (card)  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ── Centro de Controlo: trocar tab ────────────────────────────
+    function switchCtrlTab(tab) {
+        document.querySelectorAll('.bs-ctrl-tab').forEach(function(t) {
+            t.classList.remove('active');
+        });
+        var secCancelar  = document.getElementById('ctrlCancelar');
+        var secSimulador = document.getElementById('ctrlSimulador');
+        var tabCancelar  = document.getElementById('ctrlTabCancelar');
+        var tabSim       = document.getElementById('ctrlTabSim');
+
+        if (tab === 'cancelar') {
+            if (secCancelar)  secCancelar.style.display  = '';
+            if (secSimulador) secSimulador.style.display = 'none';
+            if (tabCancelar)  tabCancelar.classList.add('active');
+        } else {
+            if (secCancelar)  secCancelar.style.display  = 'none';
+            if (secSimulador) secSimulador.style.display = '';
+            if (tabSim)       tabSim.classList.add('active');
+        }
+    }
+
+    // ── Cancelar jogo: modal ──────────────────────────────────────
+    function confirmarCancelamento() {
+        var sel = document.getElementById('selectCancelarJogo');
+        if (!sel || !sel.value) {
+            alert('Selecione um jogo para cancelar.');
+            return;
+        }
+        var nomeJogo = sel.options[sel.selectedIndex].text.trim();
+        var modal    = document.getElementById('modalCancelamento');
+        var nomePar  = document.getElementById('modalJogoNome');
+        if (nomePar) nomePar.textContent = nomeJogo;
+        if (modal)   modal.style.display = '';
+    }
+
+    function fecharModalCancelamento() {
+        var modal = document.getElementById('modalCancelamento');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function executarCancelamento() {
+        var sel  = document.getElementById('selectCancelarJogo');
+        var hid  = document.getElementById('hidCancelarJogo');
+        var form = document.getElementById('formCancelarJogo');
+        if (!sel || !hid || !form) return;
+        hid.value = sel.value;
+        fecharModalCancelamento();
+        form.submit();
+    }
+
+    // ── Simulador: presets ────────────────────────────────────────
+    function setSimPreset(n, btn) {
+        var inp = document.getElementById('NumApostas');
+        if (inp) inp.value = n;
+        document.querySelectorAll('.bs-sim-preset').forEach(function(b) {
+            b.classList.remove('bs-sim-preset-active');
+        });
+        if (btn) btn.classList.add('bs-sim-preset-active');
+    }
+
+    // ── Simulador: confirmar execução ─────────────────────────────
+    function confirmarSimulador() {
+        var inp = document.getElementById('NumApostas');
+        var n   = inp ? parseInt(inp.value) : 0;
+        if (n > 25) {
+            return confirm('Vai gerar ' + n + ' apostas reais através da API.\n\nTem a certeza?');
+        }
+        return true;
+    }
+
+    // ── Modo Simples / Múltipla ───────────────────────────────────
+    var betMode    = 'simples';
+    var multiPicks = [];
+
+    function switchMode(mode) {
+        betMode = mode;
+        document.querySelectorAll('.bs-slip-mode-tab').forEach(function(t) {
+            t.classList.toggle('active', t.dataset.mode === mode);
+        });
+        document.getElementById('simplesContent').style.display  = mode === 'simples'  ? '' : 'none';
+        document.getElementById('multiplaContent').style.display = mode === 'multipla' ? '' : 'none';
+        if (mode === 'multipla') renderMultiPicks();
+    }
+
+    // ── Selecionar odd ────────────────────────────────────────────
+    function selectOdd(btn) {
+        var jogo = btn.dataset.jogo;
+        var tipo = btn.dataset.tipo;
+        var odd  = btn.dataset.odd;
+        var casa = btn.dataset.casa;
+        var fora = btn.dataset.fora;
+
+        if (betMode === 'multipla') {
+            var idx = multiPicks.findIndex(function(p) { return p.jogo === jogo && p.tipo === tipo; });
+            if (idx >= 0) {
+                multiPicks.splice(idx, 1);
+                btn.classList.remove('bs-odd-sel');
+            } else {
+                var sameGame = multiPicks.findIndex(function(p) { return p.jogo === jogo; });
+                if (sameGame >= 0) {
+                    document.querySelectorAll('[data-jogo="' + jogo + '"]').forEach(function(b) { b.classList.remove('bs-odd-sel'); });
+                    multiPicks.splice(sameGame, 1);
+                }
+                multiPicks.push({ jogo: jogo, tipo: tipo, odd: odd, casa: casa, fora: fora });
+                btn.classList.add('bs-odd-sel');
+            }
+            renderMultiPicks();
+        } else {
+            document.getElementById('slipCodigoJogo').value = jogo;
+            document.getElementById('slipTipoAposta').value = tipo;
+            document.getElementById('slipOddMomento').value = odd;
+            document.getElementById('slipGame').textContent = casa + ' vs ' + fora;
+            document.getElementById('slipType').textContent =
+                tipo === '1' ? '1 — Vitória Casa' :
+                tipo === 'X' ? 'X — Empate'        : '2 — Vitória Fora';
+            document.getElementById('slipOdd').textContent = parseFloat(odd).toFixed(2);
+            document.getElementById('betSlipEmpty').classList.add('d-none');
+            document.getElementById('betSlipContent').classList.remove('d-none');
+            document.getElementById('betSlipCount').textContent = '1';
+            document.getElementById('betSlipCount').classList.remove('d-none');
+            calcPremio();
+            document.querySelectorAll('.bs-odd').forEach(function(b) { b.classList.remove('bs-odd-sel'); });
+            btn.classList.add('bs-odd-sel');
+            if (window.innerWidth < 992) {
+                var card = document.getElementById('betSlipCard');
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    }
+
+    // ── Múltipla: render picks ────────────────────────────────────
+    function renderMultiPicks() {
+        var emptyEl   = document.getElementById('multiEmpty');
+        var contentEl = document.getElementById('multiContent');
+        var countEl   = document.getElementById('betSlipCount');
+        if (multiPicks.length === 0) {
+            emptyEl.classList.remove('d-none');
+            contentEl.classList.add('d-none');
+            countEl.classList.add('d-none');
+            return;
+        }
+        emptyEl.classList.add('d-none');
+        contentEl.classList.remove('d-none');
+        countEl.textContent = multiPicks.length;
+        countEl.classList.remove('d-none');
+        var list = document.getElementById('multiPickList');
+        var combinedOdd = 1;
+        list.innerHTML = '';
+        multiPicks.forEach(function(p, i) {
+            combinedOdd *= parseFloat(p.odd);
+            var tl = p.tipo === '1' ? 'Casa' : p.tipo === 'X' ? 'Emp.' : 'Fora';
+            list.innerHTML +=
+                '<div class="bs-multi-pick">' +
+                '<span class="bs-multi-pick-teams">' + p.casa.split(' ')[0] + ' vs ' + p.fora.split(' ')[0] + '</span>' +
+                '<span class="bs-multi-pick-tipo">' + tl + '</span>' +
+                '<span class="bs-multi-pick-odd">' + parseFloat(p.odd).toFixed(2) + '</span>' +
+                '<button type="button" class="bs-multi-pick-del" onclick="removePick(' + i + ')">✕</button>' +
+                '</div>';
+        });
+        document.getElementById('multiCombinedOdd').textContent = combinedOdd.toFixed(2);
+        calcMultiPremio();
+    }
+
+    function removePick(i) {
+        var p = multiPicks[i];
+        document.querySelectorAll('[data-jogo="' + p.jogo + '"][data-tipo="' + p.tipo + '"]').forEach(function(b) { b.classList.remove('bs-odd-sel'); });
+        multiPicks.splice(i, 1);
+        renderMultiPicks();
+    }
+
+    function submitMulti() {
+        if (multiPicks.length < 2) {
+            alert('Selecione pelo menos 2 odds para criar uma múltipla.');
+            return;
+        }
+        var valor = parseFloat(document.getElementById('multiValor').value);
+        if (!valor || valor <= 0) { alert('Insira um valor válido para apostar.'); return; }
+
+        var selecoes = multiPicks.map(function(p) {
+            return { jogo: p.jogo, tipo: p.tipo, odd: parseFloat(p.odd) };
+        });
+        document.getElementById('multiSelecoes').value = JSON.stringify(selecoes);
+        document.getElementById('multiValorHid').value  = valor.toFixed(2);
+        document.getElementById('formMultipla').submit();
+    }
+
+    // ── Prémio simples ────────────────────────────────────────────
+    function calcPremio() {
+        var valor = parseFloat(document.getElementById('slipValor').value)      || 0;
+        var odd   = parseFloat(document.getElementById('slipOddMomento').value) || 1;
+        var el    = document.getElementById('slipPremio');
+        if (el) el.textContent = valor > 0 ? (valor * odd).toFixed(2) + '€' : '—';
+    }
+
+    // ── Prémio múltipla ───────────────────────────────────────────
+    function calcMultiPremio() {
+        var valor = parseFloat(document.getElementById('multiValor').value)             || 0;
+        var cOdd  = parseFloat(document.getElementById('multiCombinedOdd').textContent) || 1;
+        var el    = document.getElementById('multiPremio');
+        if (el) el.textContent = valor > 0 ? (valor * cOdd).toFixed(2) + '€' : '—';
+    }
+
+    // ── Filtros de mercado ────────────────────────────────────────
+    function filtrarMercados(tipo, btn) {
+        document.querySelectorAll('.fs-filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('.bs-left-nav-item').forEach(function(b) { b.classList.remove('bs-left-nav-item-active'); });
+        var secLive  = document.getElementById('secao-live');
+        var secProx  = document.getElementById('secao-proximos');
+        var secCanc  = document.getElementById('secao-cancelados');
+        if (tipo === 'todos') {
+            if (secLive) secLive.style.display = '';
+            if (secProx) secProx.style.display = '';
+            if (secCanc) secCanc.style.display = 'none';
+        } else if (tipo === 'live') {
+            if (secLive) secLive.style.display = '';
+            if (secProx) secProx.style.display = 'none';
+            if (secCanc) secCanc.style.display = 'none';
+        } else if (tipo === 'cancelados') {
+            if (secLive) secLive.style.display = 'none';
+            if (secProx) secProx.style.display = 'none';
+            if (secCanc) secCanc.style.display = '';
+        } else {
+            if (secLive) secLive.style.display = 'none';
+            if (secProx) secProx.style.display = '';
+            if (secCanc) secCanc.style.display = 'none';
+        }
+    }
+
+    // ── Abrir simulador se resultado disponível ───────────────────
+    @if (Model.ResultadoSimulador != null)
+    {
+        <text>
+    (function() {
+        var body = document.getElementById('centroControloBody');
+        if (body) body.style.display = '';
+        switchCtrlTab('simulador');
+    })();
+        </text>
+    }
+</script>
+
+@* ── Helpers de renderização ─────────────────────────────────── *@
+@functions {
+    private static string GetTeamInitials(string nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome)) return "?";
+        var skip  = new System.Collections.Generic.HashSet<string>(
+            System.StringComparer.OrdinalIgnoreCase) { "de", "da", "do", "dos", "das", "e" };
+        var words = nome.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+        var main  = words.Where(w => !skip.Contains(w)).ToArray();
+        if (main.Length == 0) main = words;
+        if (main.Length == 1) return main[0][..Math.Min(3, main[0].Length)].ToUpperInvariant();
+        return string.Concat(main.Take(2).Select(w => w[0])).ToUpperInvariant();
+    }
+
+    private static string GetTeamColorClass(string nome) =>
+        (nome ?? "").ToLowerInvariant() switch
+        {
+            "benfica"         => "team-benfica",
+            "porto"           => "team-porto",
+            "sporting"        => "team-sporting",
+            "braga"           => "team-braga",
+            "vitória sc"      => "team-vitoria",
+            "boavista"        => "team-boavista",
+            "famalicão"       => "team-famalicao",
+            "moreirense"      => "team-moreirense",
+            "gil vicente"     => "team-gil",
+            "casa pia"        => "team-casapia",
+            "estoril"         => "team-estoril",
+            "arouca"          => "team-arouca",
+            "rio ave"         => "team-rioave",
+            "farense"         => "team-farense",
+            "nacional"        => "team-nacional",
+            "santa clara"     => "team-santaclara",
+            "estrela amadora" => "team-estrela",
+            "avs"             => "team-avs",
+            _                 => "team-default"
+        };
+
+    private static string GetTeamSlug(string nome) =>
+        (nome ?? "").ToLowerInvariant().Trim() switch
+        {
+            "benfica"         => "benfica",
+            "porto"           => "porto",
+            "sporting"        => "sporting",
+            "braga"           => "braga",
+            "boavista"        => "boavista",
+            "rio ave"         => "rio-ave",
+            "famalicão"       => "famalicao",
+            "vitória sc"      => "vitoria-sc",
+            "gil vicente"     => "gil-vicente",
+            "moreirense"      => "moreirense",
+            "casa pia"        => "casa-pia",
+            "estoril"         => "estoril",
+            "arouca"          => "arouca",
+            "avs"             => "avs",
+            "santa clara"     => "santa-clara",
+            "nacional"        => "nacional",
+            "farense"         => "farense",
+            "estrela amadora" => "estrela-amadora",
+            _                 => ""
+        };
+
+    private static string GetTeamLogoPath(string nome)
+    {
+        var slug = GetTeamSlug(nome);
+        return string.IsNullOrEmpty(slug)
+            ? "/img/clubs/official/unknown.png"
+            : $"/img/clubs/official/{slug}.png";
+    }
+}
