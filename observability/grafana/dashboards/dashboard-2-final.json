@@ -124,6 +124,6 @@
   "schemaVersion": 39,
   "tags": ["betstrike", "infrastructure", "containers", "cadvisor"],
   "time": { "from": "now-1h", "to": "now" },
-  "title": "BetStrike — Infrastructure & Containers",
+  "title": "BetStrike - Infrastructure e Containers",
   "uid": "betstrike-infra-v3"
 }

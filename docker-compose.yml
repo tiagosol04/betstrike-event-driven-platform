@@ -147,11 +147,34 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ResultadosApi__BaseUrl: "http://plataforma-resultados-api:8080/"
       BetStrikeApi__BaseUrl: "http://gestor-apostas-api:8080/"
+      CasinoUrl: "http://localhost:8086"
     ports:
       - "8085:8080"
     depends_on:
       plataforma-resultados-api:
         condition: service_started
+      gestor-apostas-api:
+        condition: service_healthy
+    networks:
+      - backend
+
+  betstrike-casino-ui:
+    container_name: betstrike-casino-ui
+    build:
+      context: ./betstrike/casino-ui
+      dockerfile: Dockerfile
+    image: betstrike/casino-ui:local
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: Development
+      BetStrikeApi__BaseUrl: "http://gestor-apostas-api:8080/"
+      LiveCenterUrl: "http://localhost:8085"
+    ports:
+      - "8086:8080"
+    volumes:
+      - casino_ui_keys:/app/dpkeys
+    depends_on:
       gestor-apostas-api:
         condition: service_healthy
     networks:
@@ -395,3 +418,4 @@ volumes:
   plataforma-resultados-db-data:
   prometheus-data:
   grafana-data:
+  casino_ui_keys:

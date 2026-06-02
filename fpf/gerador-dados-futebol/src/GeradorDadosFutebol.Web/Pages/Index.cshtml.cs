@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using GeradorDadosFutebol.Application.Services.GenerateFixtureService;
 using GeradorDadosFutebol.Application.Services.PublishMatchdayScheduleService;
 using GeradorDadosFutebol.Application.Services.SimulateMatchdayService;
@@ -14,17 +15,20 @@ public class IndexModel : PageModel
     private readonly IPublishMatchdayScheduleService _publishService;
     private readonly ISimulateMatchdayService _simulateService;
     private readonly JornadaAtualContexto _contexto;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public IndexModel(
         IGenerateFixtureService generateFixtureService,
         IPublishMatchdayScheduleService publishService,
         ISimulateMatchdayService simulateService,
-        JornadaAtualContexto contexto)
+        JornadaAtualContexto contexto,
+        IHttpClientFactory httpClientFactory)
     {
         _generateFixtureService = generateFixtureService;
         _publishService = publishService;
         _simulateService = simulateService;
         _contexto = contexto;
+        _httpClientFactory = httpClientFactory;
     }
 
     [BindProperty]
@@ -42,12 +46,16 @@ public class IndexModel : PageModel
     {
         Mensagem = TempData["Mensagem"] as string;
         MensagemTipo = TempData["MensagemTipo"] as string ?? "info";
+
+        // Restaurar o ano escolhido para a época não saltar para o ano atual após redirect
+        if (_contexto.AnoJornada.HasValue)
+            Ano = _contexto.AnoJornada.Value;
     }
 
     public void OnPostGerar()
     {
         var jornada = _generateFixtureService.GerarJornada(Ano, NumeroJornada);
-        _contexto.Definir(jornada);
+        _contexto.Definir(jornada, Ano);
         Mensagem = $"Jornada {NumeroJornada} de {Ano} gerada com sucesso. Clique em \"Publicar Calendário\" para continuar.";
         MensagemTipo = "success";
     }
@@ -65,6 +73,7 @@ public class IndexModel : PageModel
         {
             await _publishService.PublicarJornadaAsync(_contexto.Jornada, CancellationToken.None);
             _contexto.MarcarComoPublicada();
+            await SincronizarJogosComGestorAsync(_contexto.Jornada, CancellationToken.None);
             TempData["Mensagem"] = "Calendário publicado com sucesso. Pode agora clicar em \"Iniciar Simulação Live\".";
             TempData["MensagemTipo"] = "success";
         }
@@ -129,10 +138,11 @@ public class IndexModel : PageModel
         try
         {
             var jornada = _generateFixtureService.GerarJornada(Ano, NumeroJornada);
-            _contexto.Definir(jornada);
+            _contexto.Definir(jornada, Ano);
 
             await _publishService.PublicarJornadaAsync(jornada, CancellationToken.None);
             _contexto.MarcarComoPublicada();
+            await SincronizarJogosComGestorAsync(jornada, CancellationToken.None);
 
             TempData["Mensagem"] = "Demo preparada! Clique em \"Iniciar Simulação Live\" para arrancar os jogos.";
             TempData["MensagemTipo"] = "success";
@@ -152,5 +162,39 @@ public class IndexModel : PageModel
         }
 
         return RedirectToPage();
+    }
+
+    // Publica os jogos diretamente no gestor-apostas via HTTP.
+    // O plataforma-resultados publica para Kafka mas o gestor-apostas escuta RabbitMQ —
+    // esta chamada direta resolve o desalinhamento de transporte sem tocar na infraestrutura.
+    // 409 Conflict é ignorado (jogo já existe); qualquer outro erro não bloqueia a publicação.
+    private async Task SincronizarJogosComGestorAsync(Jornada jornada, CancellationToken ct)
+    {
+        var client = _httpClientFactory.CreateClient("BetStrikeApi");
+        foreach (var jogo in jornada.Jogos)
+        {
+            try
+            {
+                var resp = await client.PostAsJsonAsync("api/jogos", new
+                {
+                    codigoJogo = jogo.Codigo,
+                    dataHora   = jogo.Data.ToDateTime(jogo.HoraInicio),
+                    equipaCasa = jogo.EquipaCasa.Nome,
+                    equipaFora = jogo.EquipaFora.Nome,
+                    competicao = "Primeira Liga"
+                }, ct);
+
+                if (!resp.IsSuccessStatusCode && resp.StatusCode != System.Net.HttpStatusCode.Conflict)
+                {
+                    var body = await resp.Content.ReadAsStringAsync(ct);
+                    throw new HttpRequestException(
+                        $"gestor-apostas rejeitou jogo {jogo.Codigo}: {(int)resp.StatusCode} {body}");
+                }
+            }
+            catch (HttpRequestException ex) when (ex.Message.Contains("Conflict") || ex.Message.Contains("409"))
+            {
+                // jogo já existe — ignorar
+            }
+        }
     }
 }

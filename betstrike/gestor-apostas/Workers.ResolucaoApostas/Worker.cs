@@ -143,6 +143,11 @@ public sealed class Worker : BackgroundService
                 return;
             }
 
+            if (message.CodigoJogo == "FORCAR-ERRO")
+            {
+                throw new InvalidOperationException("Falha controlada para teste de retry/DLQ.");
+            }
+
             _logger.LogInformation(
                 "A resolver apostas do jogo {CodigoJogo}. MessageId={MessageId}",
                 message.CodigoJogo,

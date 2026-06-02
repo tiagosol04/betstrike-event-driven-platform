@@ -109,11 +109,13 @@ public class ApostasModel : PageModel
 {
     private readonly IHttpClientFactory   _http;
     private readonly JornadaAtualContexto _jornadaCtx;
+    private readonly IConfiguration       _config;
 
-    public ApostasModel(IHttpClientFactory http, JornadaAtualContexto jornadaCtx)
+    public ApostasModel(IHttpClientFactory http, JornadaAtualContexto jornadaCtx, IConfiguration config)
     {
         _http       = http;
         _jornadaCtx = jornadaCtx;
+        _config     = config;
     }
 
     // ── Bound properties ─────────────────────────────────────────────────────
@@ -163,23 +165,9 @@ public class ApostasModel : PageModel
 
     // ── GET ───────────────────────────────────────────────────────────────────
 
-    public async Task OnGetAsync()
+    public IActionResult OnGet()
     {
-        Mensagem     = TempData["Mensagem"]     as string;
-        MensagemTipo = TempData["MensagemTipo"] as string ?? "info";
-
-        if (TempData["SimuladorResultado"] is string simJson)
-        {
-            try
-            {
-                ResultadoSimulador = JsonSerializer.Deserialize<SimuladorResultadoVm>(
-                    simJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            }
-            catch { /* ignora json inválido */ }
-        }
-
-        await CarregarDadosAsync();
+        return RedirectToPage("/Index");
     }
 
     // ── POST: registar aposta ─────────────────────────────────────────────────

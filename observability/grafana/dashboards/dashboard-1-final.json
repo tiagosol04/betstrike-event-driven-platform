@@ -181,6 +181,6 @@
   "schemaVersion": 39,
   "tags": ["betstrike", "overview", "apis"],
   "time": { "from": "now-1h", "to": "now" },
-  "title": "BetStrike — Ecosystem Overview",
+  "title": "BetStrike - Ecosystem Overview",
   "uid": "betstrike-overview-v3"
 }

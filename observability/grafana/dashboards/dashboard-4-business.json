@@ -197,6 +197,6 @@
   "schemaVersion": 39,
   "tags": ["betstrike", "business", "apostas", "custom-metrics"],
   "time": { "from": "now-1h", "to": "now" },
-  "title": "BetStrike — Business Intelligence",
+  "title": "BetStrike - Business Intelligence",
   "uid": "betstrike-business"
 }
