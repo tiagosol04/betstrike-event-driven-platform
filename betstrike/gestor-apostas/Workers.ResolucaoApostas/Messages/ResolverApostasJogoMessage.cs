@@ -17,6 +17,8 @@ namespace Workers.ResolucaoApostas.Messages
         public int? GolosCasa { get; set; }
         public int? GolosFora { get; set; }
 
+        public byte Prioridade { get; set; } = 5;
+
         public DateTime CriadoEm { get; set; }
     }
 }

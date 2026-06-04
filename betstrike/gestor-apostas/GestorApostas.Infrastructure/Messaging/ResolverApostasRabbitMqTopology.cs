@@ -1,9 +1,6 @@
 ﻿using RabbitMQ.Client;
-using System;
+using RabbitMQ.Client.Exceptions;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace GestorApostas.Infrastructure.Messaging
 {
@@ -21,6 +18,9 @@ namespace GestorApostas.Infrastructure.Messaging
         public const string DeadLetterQueue = "resolver-apostas-dlq";
         public const string DeadLetterRoutingKey = "resolver-apostas.dlq";
 
+        // Prioridade máxima suportada pela fila principal (0-10)
+        public const int MaxPriority = 10;
+
         public static async Task EnsureAsync(
             IChannel channel,
             int retryTtlMs,
@@ -33,13 +33,37 @@ namespace GestorApostas.Infrastructure.Messaging
                 autoDelete: false,
                 cancellationToken: cancellationToken);
 
-            await channel.QueueDeclareAsync(
-                queue: MainQueue,
-                durable: true,
-                exclusive: false,
-                autoDelete: false,
-                arguments: null,
-                cancellationToken: cancellationToken);
+            // Declarar a fila principal com suporte a prioridades (x-max-priority).
+            // Se a fila já existir sem este argumento, o RabbitMQ responde com
+            // PRECONDITION_FAILED (406) — é necessário apagá-la manualmente uma vez:
+            //   RabbitMQ Management UI → Queues → resolver-apostas-queue → Delete
+            //   ou: rabbitmqctl delete_queue resolver-apostas-queue
+            var mainQueueArguments = new Dictionary<string, object?>
+            {
+                ["x-max-priority"] = MaxPriority
+            };
+
+            try
+            {
+                await channel.QueueDeclareAsync(
+                    queue: MainQueue,
+                    durable: true,
+                    exclusive: false,
+                    autoDelete: false,
+                    arguments: mainQueueArguments,
+                    cancellationToken: cancellationToken);
+            }
+            catch (OperationInterruptedException ex)
+                when (ex.ShutdownReason?.ReplyCode == 406)
+            {
+                throw new InvalidOperationException(
+                    $"MIGRAÇÃO NECESSÁRIA (uma vez): A fila '{MainQueue}' existe sem " +
+                    $"suporte a prioridades. Apague-a manualmente via RabbitMQ Management UI " +
+                    $"(http://localhost:15672 → Queues → {MainQueue} → Delete) " +
+                    $"ou execute: rabbitmqctl delete_queue {MainQueue} — " +
+                    $"depois reinicie o worker. Sem perda de dados se a fila estiver vazia.",
+                    ex);
+            }
 
             await channel.QueueBindAsync(
                 queue: MainQueue,

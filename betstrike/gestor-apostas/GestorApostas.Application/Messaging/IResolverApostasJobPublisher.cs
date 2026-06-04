@@ -9,5 +9,6 @@ public interface IResolverApostasJobPublisher
         EstadoJogo estado,
         int? golosCasa,
         int? golosFora,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        byte prioridade = PrioridadeJob.Normal);
 }

@@ -57,5 +57,14 @@ namespace Workers.ResolucaoApostas.Metrics
                         factor: 2,
                         count: 10)
                 });
+
+        public static readonly Counter JobsPorPrioridadeTotal = Prometheus.Metrics
+            .CreateCounter(
+                "betstrike_worker_resolucao_jobs_por_prioridade_total",
+                "Total de jobs processados por nível de prioridade.",
+                new CounterConfiguration
+                {
+                    LabelNames = new[] { "nivel" }
+                });
     }
 }

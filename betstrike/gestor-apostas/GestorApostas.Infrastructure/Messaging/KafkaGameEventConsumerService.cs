@@ -1,4 +1,5 @@
 ﻿using Confluent.Kafka;
+using GestorApostas.Application.IRepository;
 using GestorApostas.Application.Messaging;
 using GestorApostas.Application.Services.JogoService;
 using GestorApostas.Domain.Entities;
@@ -221,12 +222,18 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
             mensagem.GolosCasa,
             mensagem.GolosFora);
 
+        // Calcular prioridade com base no impacto operacional do jogo
+        var prioridade = await CalcularPrioridadeAsync(
+            mensagem.CodigoJogo,
+            EstadoJogo.Finalizado);
+
         await jobPublisher.PublishAsync(
             mensagem.CodigoJogo,
             EstadoJogo.Finalizado,
             mensagem.GolosCasa,
             mensagem.GolosFora,
-            CancellationToken.None);
+            CancellationToken.None,
+            prioridade);
 
         BetStrikeMetrics.JogosAtualizados
             .WithLabels(EstadoJogo.Finalizado.ToString())
@@ -235,9 +242,36 @@ public sealed class KafkaGameEventConsumerService : BackgroundService
         BetStrikeMetrics.ResultadosInseridos.Inc();
 
         _logger.LogInformation(
-            "Jogo finalizado via Kafka e job de resolução publicado no RabbitMQ. CodigoJogo={CodigoJogo}, Resultado={GolosCasa}-{GolosFora}",
+            "Jogo finalizado via Kafka e job de resolução publicado no RabbitMQ. CodigoJogo={CodigoJogo}, Resultado={GolosCasa}-{GolosFora}, Prioridade={Prioridade}, NivelPrioridade={NivelPrioridade}",
             mensagem.CodigoJogo,
             mensagem.GolosCasa,
-            mensagem.GolosFora);
+            mensagem.GolosFora,
+            prioridade,
+            PrioridadeJob.NomePrioridade(prioridade));
+    }
+
+    private async Task<byte> CalcularPrioridadeAsync(
+        string codigoJogo,
+        EstadoJogo estadoJogo)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var jogoRepo = scope.ServiceProvider.GetRequiredService<IJogoRepository>();
+            var jogo = await jogoRepo.ObterPorCodigoAsync(codigoJogo);
+
+            return PrioridadeJob.Calcular(
+                estadoJogo,
+                jogo?.NumeroApostasPendentes,
+                jogo?.VolumeTotalApostado);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Não foi possível calcular prioridade para {CodigoJogo}. A usar Normal.",
+                codigoJogo);
+            return PrioridadeJob.Normal;
+        }
     }
 }

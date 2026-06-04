@@ -1,3 +1,4 @@
+using GestorApostas.Application.Messaging;
 using GestorApostas.Application.Services.MultiplaService;
 using GestorApostas.Application.Services.ResolverApostasJogo;
 using GestorApostas.Infrastructure.Messaging;
@@ -149,10 +150,15 @@ public sealed class Worker : BackgroundService
                 throw new InvalidOperationException("Falha controlada para teste de retry/DLQ.");
             }
 
+            var amqpPriority = ea.BasicProperties.Priority;
+            var nomePrioridade = PrioridadeJob.NomePrioridade(amqpPriority);
+
             _logger.LogInformation(
-                "A resolver apostas do jogo {CodigoJogo}. MessageId={MessageId}",
+                "A resolver apostas do jogo {CodigoJogo}. MessageId={MessageId}, Prioridade={Prioridade}, NivelPrioridade={NivelPrioridade}",
                 message.CodigoJogo,
-                message.MessageId);
+                message.MessageId,
+                amqpPriority,
+                nomePrioridade);
 
             using var scope = _scopeFactory.CreateScope();
 
@@ -178,10 +184,15 @@ public sealed class Worker : BackgroundService
                 cancellationToken: cancellationToken);
 
             WorkerMetrics.JobsProcessadosTotal.Inc();
+            WorkerMetrics.JobsPorPrioridadeTotal
+                .WithLabels(nomePrioridade)
+                .Inc();
 
             _logger.LogInformation(
-                "Apostas resolvidas com sucesso para o jogo {CodigoJogo}",
-                message.CodigoJogo);
+                "Apostas resolvidas com sucesso para o jogo {CodigoJogo}. Prioridade={Prioridade}, NivelPrioridade={NivelPrioridade}",
+                message.CodigoJogo,
+                amqpPriority,
+                nomePrioridade);
         }
         catch (Exception ex)
         {
@@ -304,6 +315,7 @@ public sealed class Worker : BackgroundService
         {
             Persistent = true,
             ContentType = ea.BasicProperties.ContentType ?? "application/json",
+            Priority = ea.BasicProperties.Priority,
             Headers = headers
         };
 

@@ -1,4 +1,4 @@
-﻿using GestorApostas.Application.Messaging;
+using GestorApostas.Application.Messaging;
 using GestorApostas.Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -21,12 +21,13 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         _logger = logger;
     }
 
-     public async Task PublishAsync(
-    string codigoJogo,
-    EstadoJogo estado,
-    int? golosCasa,
-    int? golosFora,
-    CancellationToken cancellationToken = default)
+    public async Task PublishAsync(
+        string codigoJogo,
+        EstadoJogo estado,
+        int? golosCasa,
+        int? golosFora,
+        CancellationToken cancellationToken = default,
+        byte prioridade = PrioridadeJob.Normal)
     {
         if (string.IsNullOrWhiteSpace(codigoJogo))
         {
@@ -56,6 +57,8 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
             retryTtlMs,
             cancellationToken);
 
+        var nomePrioridade = PrioridadeJob.NomePrioridade(prioridade);
+
         var message = new
         {
             MessageId = Guid.NewGuid(),
@@ -63,6 +66,8 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
             Estado = estado,
             GolosCasa = golosCasa,
             GolosFora = golosFora,
+            Prioridade = prioridade,
+            NivelPrioridade = nomePrioridade,
             CriadoEm = DateTime.UtcNow
         };
 
@@ -72,11 +77,13 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
         {
             Persistent = true,
             ContentType = "application/json",
+            Priority = prioridade,
             Headers = new Dictionary<string, object?>
             {
                 ["x-retry-count"] = 0,
                 ["x-original-source"] = "gestor-apostas-api",
-                ["x-created-at-utc"] = DateTime.UtcNow.ToString("O")
+                ["x-created-at-utc"] = DateTime.UtcNow.ToString("O"),
+                ["x-priority-level"] = nomePrioridade
             }
         };
 
@@ -89,11 +96,12 @@ public sealed class RabbitMqResolverApostasJobPublisher : IResolverApostasJobPub
             cancellationToken: cancellationToken);
 
         _logger.LogInformation(
-            "Job de resolução de apostas publicado no RabbitMQ. Exchange={Exchange}, RoutingKey={RoutingKey}, CodigoJogo={CodigoJogo}, Estado={Estado}, Resultado={GolosCasa}-{GolosFora}",
+            "Job de resolução publicado. Exchange={Exchange}, CodigoJogo={CodigoJogo}, Estado={Estado}, Prioridade={Prioridade}, NivelPrioridade={NivelPrioridade}, Resultado={GolosCasa}-{GolosFora}",
             ResolverApostasRabbitMqTopology.MainExchange,
-            ResolverApostasRabbitMqTopology.MainRoutingKey,
             codigoJogo,
             estado,
+            prioridade,
+            nomePrioridade,
             golosCasa,
             golosFora);
     }
