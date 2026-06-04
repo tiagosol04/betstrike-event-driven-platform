@@ -12,6 +12,7 @@ public sealed class KafkaGameEventPublisher : IGameEventPublisher, IDisposable
     private readonly IProducer<string, string> _producer;
     private readonly ILogger<KafkaGameEventPublisher> _logger;
     private readonly string _topic;
+    private readonly string _topic1;
 
     public KafkaGameEventPublisher(
         IConfiguration configuration,
@@ -107,6 +108,7 @@ public sealed class KafkaGameEventPublisher : IGameEventPublisher, IDisposable
         _producer.Flush(TimeSpan.FromSeconds(5));
         _producer.Dispose();
     }
+
 
     private sealed class GameEventMessage
     {
